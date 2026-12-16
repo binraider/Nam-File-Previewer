@@ -8,7 +8,7 @@ Windows desktop app for auditioning Neural Amp Modeler (`.nam`) profiles with li
 
 | Layer | Package / tech |
 | --- | --- |
-| UI | WPF (`net9.0-windows`) |
+| UI | WPF (`net9.0-windows`) — dark teal / brass look inspired by [ultrarig.app](https://ultrarig.app) (Big Shoulders Display + Public Sans) |
 | NAM | [NAudio.Nam](https://www.nuget.org/packages/NAudio.Nam/) 3.4.0-preview.2 (A2-Lite/Full, A1 WaveNet, LSTM) |
 | ASIO | [NAudio.Asio](https://www.nuget.org/packages/NAudio.Asio/) `AsioDevice.InitDuplex` |
 | Fallback | NAudio.Wasapi shared capture → process → playback |

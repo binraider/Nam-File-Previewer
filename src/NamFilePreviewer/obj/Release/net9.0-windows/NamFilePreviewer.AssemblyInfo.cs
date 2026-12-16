@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("NamFilePreviewer")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+febd2868899ea582a4344e6f2ff95aa6524b9ca5")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+80b548f68e9b0da9e850e3bae10ff20b25044bd3")]
 [assembly: System.Reflection.AssemblyProductAttribute("NamFilePreviewer")]
 [assembly: System.Reflection.AssemblyTitleAttribute("NamFilePreviewer")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

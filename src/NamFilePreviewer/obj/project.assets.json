@@ -197,11 +197,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "E:\\Music Projects\\VOX 30\\nam-file-previewer\\src\\NamFilePreviewer\\NamFilePreviewer.csproj",
+      "projectUniqueName": "E:\\Development\\NamFile-Previewer\\Nam-File-Previewer\\src\\NamFilePreviewer\\NamFilePreviewer.csproj",
       "projectName": "NamFilePreviewer",
-      "projectPath": "E:\\Music Projects\\VOX 30\\nam-file-previewer\\src\\NamFilePreviewer\\NamFilePreviewer.csproj",
+      "projectPath": "E:\\Development\\NamFile-Previewer\\Nam-File-Previewer\\src\\NamFilePreviewer\\NamFilePreviewer.csproj",
       "packagesPath": "C:\\Users\\Admin\\.nuget\\packages\\",
-      "outputPath": "E:\\Music Projects\\VOX 30\\nam-file-previewer\\src\\NamFilePreviewer\\obj\\",
+      "outputPath": "E:\\Development\\NamFile-Previewer\\Nam-File-Previewer\\src\\NamFilePreviewer\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("NamFilePreviewer")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+dc873d5aa6eb94098fb32a3e30096fc997308bd6")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+80b548f68e9b0da9e850e3bae10ff20b25044bd3")]
 [assembly: System.Reflection.AssemblyProductAttribute("NamFilePreviewer")]
 [assembly: System.Reflection.AssemblyTitleAttribute("NamFilePreviewer")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

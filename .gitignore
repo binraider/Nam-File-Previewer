@@ -1,3 +1,7 @@
 /.vs
 /src/NamFilePreviewer/bin
 /src/NamFilePreviewer/obj
+
+bin/
+obj/
+.vs/
