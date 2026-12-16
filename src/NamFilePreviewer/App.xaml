@@ -10,7 +10,7 @@
         <Color x:Key="InkColor">#EAF0EA</Color>
         <Color x:Key="MutedColor">#A9C0BC</Color>
         <Color x:Key="AccentColor">#E3B862</Color>
-        <Color x:Key="AccentInkColor">#0A2540</Color>
+        <Color x:Key="AccentInkColor">#041E3A</Color>
         <Color x:Key="AccentHoverColor">#F0C97A</Color>
         <Color x:Key="RigColor">#63E0F5</Color>
         <Color x:Key="FieldColor">#2AA3A6</Color>
@@ -54,8 +54,8 @@
             <Setter Property="FontSize" Value="14"/>
         </Style>
 
+        <!-- No Foreground here — inheritance must reach Button ContentPresenter text -->
         <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
         </Style>
 
@@ -89,7 +89,7 @@
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
 
-        <!-- Brass primary buttons (UltraRig .btn) -->
+        <!-- Brass primary buttons — hard dark-blue label (implicit TextBlock style otherwise paints cream) -->
         <Style TargetType="Button">
             <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="Padding" Value="18,10"/>
@@ -100,6 +100,7 @@
             <Setter Property="FontFamily" Value="{StaticResource UiFontSemi}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="TextElement.Foreground" Value="{StaticResource AccentInkBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -107,9 +108,18 @@
                                 Background="{TemplateBinding Background}"
                                 Padding="{TemplateBinding Padding}"
                                 SnapsToDevicePixels="True"
-                                TextElement.Foreground="{TemplateBinding Foreground}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              RecognizesAccessKey="True"/>
+                                TextElement.Foreground="{StaticResource AccentInkBrush}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"
+                                              TextElement.Foreground="{StaticResource AccentInkBrush}">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource AccentInkBrush}"/>
+                                        <Setter Property="FontFamily" Value="{StaticResource UiFontSemi}"/>
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -130,6 +140,7 @@
         <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Background" Value="{StaticResource Surface2Brush}"/>
             <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+            <Setter Property="TextElement.Foreground" Value="{StaticResource InkBrush}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -137,8 +148,18 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{StaticResource BorderBrush}"
                                 BorderThickness="1"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                Padding="{TemplateBinding Padding}"
+                                TextElement.Foreground="{StaticResource InkBrush}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"
+                                              TextElement.Foreground="{StaticResource InkBrush}">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+                                        <Setter Property="FontFamily" Value="{StaticResource UiFontSemi}"/>
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
