@@ -201,7 +201,7 @@
                                 ValueChanged="CycleIntervalSlider_ValueChanged"/>
 
                         <TextBlock Style="{StaticResource HintText}" Margin="0,6,0,0"
-                                   Text="Prefer AudioBox ASIO. Live or loop a DI through NAM — click, cycle, and loudness match work in both modes."/>
+                                   Text="Prefer AudioBox ASIO. Live cycling uses Seconds per profile; with loop playback on, each .nam gets one full sample pass then advances."/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

@@ -28,6 +28,8 @@ public partial class MainWindow : Window
     private bool _cycling;
     private int _cycleIndex;
     private bool _loopMode;
+    /// <summary>Coalesce audio-thread loop-pass events onto one UI advance.</summary>
+    private int _loopPassPending;
 
     public MainWindow()
     {
@@ -308,11 +310,13 @@ public partial class MainWindow : Window
                     if (!_cycling)
                         StatusText.Text = _engine?.StatusText ?? "";
                 });
+            _engine.LoopPassCompleted += Engine_LoopPassCompleted;
             if (_processor is not null)
                 _engine.SetProcessor(_processor);
             ApplyLoudnessGain(_loadedModel);
             _engine.Start();
             UpdateTransportUi();
+            SyncCycleAdvanceMode();
             StatusText.Text = _engine.StatusText;
             return true;
         }
@@ -499,15 +503,49 @@ public partial class MainWindow : Window
         _cycleIndex = NamList.SelectedIndex >= 0 ? NamList.SelectedIndex : 0;
         _cycling = true;
         CycleButtonLabel.Text = "Stop cycling";
-        ApplyCycleIntervalFromSlider();
         SelectCycleIndex(_cycleIndex);
-        _cycleTimer.Start();
+        SyncCycleAdvanceMode();
         UpdateTransportUi();
-        StatusText.Text =
-            $"Cycling every {CycleIntervalSlider.Value:0} s from list position {_cycleIndex + 1}/{_items.Count} (wraps to top).";
+        StatusText.Text = DescribeCycleStatus();
+    }
+
+    private void Engine_LoopPassCompleted(object? sender, EventArgs e)
+    {
+        // Audio thread (ASIO) or feeder thread (WASAPI) — one pending UI advance at a time.
+        if (Interlocked.CompareExchange(ref _loopPassPending, 1, 0) != 0)
+            return;
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            Interlocked.Exchange(ref _loopPassPending, 0);
+            if (!_cycling || !_loopMode || _engine?.IsLoopMode != true)
+                return;
+            AdvanceCycle();
+            _engine?.ResetLoopPosition();
+            StatusText.Text = DescribeCycleStatus();
+        });
     }
 
     private void CycleTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!_cycling || _items.Count == 0)
+        {
+            StopCycling();
+            UpdateTransportUi();
+            return;
+        }
+
+        // Timer is only for live (non-loop) cycling.
+        if (_loopMode && _engine?.IsLoopMode == true)
+        {
+            _cycleTimer.Stop();
+            return;
+        }
+
+        AdvanceCycle();
+    }
+
+    private void AdvanceCycle()
     {
         if (!_cycling || _items.Count == 0)
         {
@@ -527,6 +565,40 @@ public partial class MainWindow : Window
 
         _cycleIndex = (_cycleIndex + 1) % _items.Count;
         SelectCycleIndex(_cycleIndex);
+    }
+
+    /// <summary>
+    /// Loop audition: advance after each sample pass. Live monitoring: use the seconds slider timer.
+    /// </summary>
+    private void SyncCycleAdvanceMode()
+    {
+        if (!_cycling)
+        {
+            _cycleTimer.Stop();
+            return;
+        }
+
+        if (_loopMode && _engine?.IsLoopMode == true)
+        {
+            _cycleTimer.Stop();
+            _engine.ResetLoopPosition();
+            return;
+        }
+
+        ApplyCycleIntervalFromSlider();
+        if (!_cycleTimer.IsEnabled)
+            _cycleTimer.Start();
+    }
+
+    private string DescribeCycleStatus()
+    {
+        if (_loopMode && _engine?.IsLoopMode == true)
+        {
+            var secs = _guitarSample?.DurationSeconds ?? 0;
+            return $"Cycling on each sample pass (~{secs:0.0} s) from {_cycleIndex + 1}/{_items.Count} (wraps).";
+        }
+
+        return $"Cycling every {CycleIntervalSlider.Value:0} s from list position {_cycleIndex + 1}/{_items.Count} (wraps to top).";
     }
 
     private void SelectCycleIndex(int index)
@@ -550,7 +622,7 @@ public partial class MainWindow : Window
         if (!IsLoaded)
             return;
         UpdateCycleIntervalLabel();
-        if (_cycling)
+        if (_cycling && !(_loopMode && _engine?.IsLoopMode == true))
             ApplyCycleIntervalFromSlider();
     }
 
@@ -610,6 +682,7 @@ public partial class MainWindow : Window
             _loopMode = false;
             return;
         }
+        _engine.LoopPassCompleted -= Engine_LoopPassCompleted;
         _engine.Dispose();
         _engine = null;
         _loopMode = false;

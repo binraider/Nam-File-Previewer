@@ -25,7 +25,7 @@ No Visual Studio C++ Build Tools or Python required for this MVP.
 ## Build & run
 
 ```powershell
-cd "E:\Music Projects\VOX 30\nam-file-previewer"
+cd "E:\Development\NamFile-Previewer\Nam-File-Previewer"
 dotnet build src\NamFilePreviewer\NamFilePreviewer.csproj -c Release
 dotnet run --project src\NamFilePreviewer\NamFilePreviewer.csproj -c Release
 ```
@@ -47,11 +47,10 @@ Or open `NamFilePreviewer.sln` in Visual Studio / Cursor C# Dev Kit and F5.
    - **Start loop playback** (beside Start monitoring) feeds that DI loop into NAM instead of live input (short crossfade at the loop point).
    - Shared **Stop** ends both live monitoring and loop playback.
    - Click, auto-cycle, hot-swap, and loudness match work in both live and loop modes.
-9. **Auto-cycle:** set **Seconds per profile** (2–15 s, default 10), then **Start cycling**.
-   - Starts from the current selection (or the first item if none).
-   - Advances forward through the list and **wraps to the top** after the last entry.
-   - Uses the same load/hot-swap path as a click.
-   - Starts audio automatically if needed (keeps current live/loop mode when already running). **Stop** ends audio and cycling.
+9. **Auto-cycle:** **Start cycling** from the current selection (or the first item if none). Advances forward and **wraps to the top**.
+   - **Live monitoring:** uses **Seconds per profile** (2–15 s, default 10).
+   - **Sample loop playback:** ignores the seconds timer — advances to the next `.nam` after the guitar sample plays **once**, then repeats.
+   - Uses the same load/hot-swap path as a click. Starts audio automatically if needed (keeps current live/loop mode). **Stop** ends audio and cycling.
 
 ### AudioBox / ASIO notes
 
@@ -77,7 +76,7 @@ nam-file-previewer/
 
 ## Git
 
-Path: `E:\Music Projects\VOX 30\nam-file-previewer`
+Path: `E:\Development\NamFile-Previewer\Nam-File-Previewer`
 
 **Use this branch for the real app:**
 
@@ -105,7 +104,7 @@ There is no shared merge-base between them. Checking out `master` makes the proj
 
 - Root folder picker + recursive `.nam` scan (relative paths in the list)
 - Click to load / hot-swap `NamProcessor`
-- Auto-cycle audition (2–15 s, wraps; auto-starts monitoring if needed)
+- Auto-cycle audition (live: 2–15 s timer; loop: one sample pass per `.nam`; wraps; auto-starts if needed)
 - Optional loudness matching from `.nam` metadata (`gain_dB ≈ −18 − loudness`; default on)
 - Guitar sample record (max 8 s) + seamless loop playback through NAM
 - ASIO duplex monitoring with AudioBox preference

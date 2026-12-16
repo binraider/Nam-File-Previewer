@@ -48,6 +48,13 @@ public sealed class WasapiMonitorEngine : IMonitorEngine
     public string BackendName => _loop is null ? "WASAPI (shared)" : "WASAPI loop";
     public string StatusText => _status;
     public event EventHandler? StatusChanged;
+    public event EventHandler? LoopPassCompleted;
+
+    public void ResetLoopPosition()
+    {
+        lock (_gate)
+            _loopPosition = 0;
+    }
 
     public void SetProcessor(NamProcessor? processor)
     {
@@ -144,7 +151,12 @@ public sealed class WasapiMonitorEngine : IMonitorEngine
                 continue;
             }
 
-            loop.ReadLoop(input, ref _loopPosition);
+            int wraps;
+            lock (_gate)
+                wraps = loop.ReadLoop(input, ref _loopPosition);
+            if (wraps > 0)
+                LoopPassCompleted?.Invoke(this, EventArgs.Empty);
+
             var processor = Volatile.Read(ref _processor);
             if (processor is null)
                 input.CopyTo(output, 0);

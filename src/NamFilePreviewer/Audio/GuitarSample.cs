@@ -42,19 +42,32 @@ public sealed class GuitarSample
     public int Length => Samples.Length;
     public double DurationSeconds => Length / (double)SampleRate;
 
-    /// <summary>Reads <paramref name="dest.Length"/> samples, wrapping; updates <paramref name="position"/>.</summary>
-    public void ReadLoop(Span<float> dest, ref int position)
+    /// <summary>
+    /// Reads <paramref name="dest.Length"/> samples, wrapping; updates <paramref name="position"/>.
+    /// Returns how many times playback crossed the end of the clip (usually 0 or 1 per buffer).
+    /// </summary>
+    public int ReadLoop(Span<float> dest, ref int position)
     {
         var src = Samples;
         var len = src.Length;
         var pos = position;
+        var wraps = 0;
         for (var i = 0; i < dest.Length; i++)
         {
             if (pos >= len)
+            {
                 pos = 0;
+                wraps++;
+            }
             dest[i] = src[pos++];
         }
-        position = pos >= len ? 0 : pos;
+        if (pos >= len)
+        {
+            pos = 0;
+            wraps++;
+        }
+        position = pos;
+        return wraps;
     }
 
     /// <summary>

@@ -46,6 +46,9 @@ public sealed class AsioMonitorEngine : IMonitorEngine
         : $"ASIO loop ({_driverName})";
     public string StatusText => _status;
     public event EventHandler? StatusChanged;
+    public event EventHandler? LoopPassCompleted;
+
+    public void ResetLoopPosition() => Volatile.Write(ref _loopPosition, 0);
 
     public void SetProcessor(NamProcessor? processor)
     {
@@ -153,7 +156,9 @@ public sealed class AsioMonitorEngine : IMonitorEngine
         {
             EnsureLoopScratch(left.Length);
             var scratch = _loopScratch!;
-            loop.ReadLoop(scratch.AsSpan(0, left.Length), ref _loopPosition);
+            var wraps = loop.ReadLoop(scratch.AsSpan(0, left.Length), ref _loopPosition);
+            if (wraps > 0)
+                LoopPassCompleted?.Invoke(this, EventArgs.Empty);
             inputSpan = scratch.AsSpan(0, left.Length);
         }
         else if (buffers.InputChannelCount > 0)
