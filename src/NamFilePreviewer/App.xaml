@@ -14,6 +14,8 @@
         <Color x:Key="AccentHoverColor">#F0C97A</Color>
         <Color x:Key="RigColor">#63E0F5</Color>
         <Color x:Key="FieldColor">#2AA3A6</Color>
+        <Color x:Key="SelectColor">#5BC4C7</Color>
+        <Color x:Key="SelectInkColor">#071819</Color>
         <Color x:Key="LedColor">#E5484D</Color>
         <Color x:Key="BorderColor">#1B4544</Color>
 
@@ -27,8 +29,16 @@
         <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}"/>
         <SolidColorBrush x:Key="RigBrush" Color="{StaticResource RigColor}"/>
         <SolidColorBrush x:Key="FieldBrush" Color="{StaticResource FieldColor}"/>
+        <SolidColorBrush x:Key="SelectBrush" Color="{StaticResource SelectColor}"/>
+        <SolidColorBrush x:Key="SelectInkBrush" Color="{StaticResource SelectInkColor}"/>
         <SolidColorBrush x:Key="LedBrush" Color="{StaticResource LedColor}"/>
         <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
+
+        <!-- Stop WPF system highlight (often white-on-white) in ComboBox/ListBox -->
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{StaticResource SelectColor}"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="{StaticResource SelectInkColor}"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="{StaticResource FieldColor}"/>
+        <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="{StaticResource SelectInkColor}"/>
 
         <FontFamily x:Key="DisplayFont">pack://application:,,,/Assets/Fonts/BigShouldersDisplay.ttf#Big Shoulders Display</FontFamily>
         <FontFamily x:Key="UiFont">pack://application:,,,/Assets/Fonts/PublicSans.ttf#Public Sans</FontFamily>
@@ -170,16 +180,48 @@
             <Setter Property="FontFamily" Value="{StaticResource UiFont}"/>
         </Style>
 
+        <!-- Explicit template so selection uses light teal + dark text (default template ignores Background) -->
         <Style TargetType="ComboBoxItem">
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="Background" Value="{StaticResource Surface2Brush}"/>
             <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
             <Setter Property="Padding" Value="8,6"/>
-            <Style.Triggers>
-                <Trigger Property="IsHighlighted" Value="True">
-                    <Setter Property="Background" Value="{StaticResource FieldBrush}"/>
-                    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
-                </Trigger>
-            </Style.Triggers>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource SelectInkBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource SelectInkBrush}"/>
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsSelected" Value="True"/>
+                                    <Condition Property="IsHighlighted" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource RigBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource SelectInkBrush}"/>
+                            </MultiTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style TargetType="ListBox">
