@@ -89,6 +89,7 @@ dotnet publish src\NamFilePreviewer\NamFilePreviewer.csproj -c Release -r win-x6
 8. **Guitar sample / loop**
    - **Stop** live monitoring (and cycling) first — recording is blocked while audio is running.
    - **Record sample** / **Stop record** (auto-stops at **8 s** max) from the current ASIO/WASAPI input. **Trim quiet head/tail** (default **on**) drops near-silence at both ends (tiny pads + short fades); turn off to keep the full take.
+   - On finalize, the clip is written as mono float WAV `last-guitar-sample.wav` under a `samples` folder next to the exe when writable, otherwise `%LocalAppData%\NamFilePreviewer\samples`. That file is auto-loaded on next startup.
    - **Start loop playback** (beside Start monitoring) feeds that DI loop into NAM instead of live input (short crossfade at the loop point).
    - Shared **Stop** ends both live monitoring and loop playback.
    - Click, auto-cycle, hot-swap, and loudness match work in both live and loop modes.

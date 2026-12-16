@@ -46,10 +46,24 @@ public partial class MainWindow : Window
         RefreshDevices();
         UpdateBackendEnabledState();
         UpdateCycleIntervalLabel();
+        TryLoadPersistedSample();
         UpdateTransportUi();
         StatusText.Text = "Pick a folder of .nam files, choose AudioBox ASIO, then Start.";
         if (!string.IsNullOrWhiteSpace(App.StartupFolder) && Directory.Exists(App.StartupFolder))
             LoadFolder(App.StartupFolder);
+    }
+
+    private void TryLoadPersistedSample()
+    {
+        var loaded = GuitarSampleStore.TryLoadLast();
+        if (loaded is null)
+        {
+            UpdateSampleStatus();
+            return;
+        }
+
+        _guitarSample = loaded;
+        UpdateSampleStatus();
     }
 
     private void Window_Closed(object? sender, EventArgs e)
@@ -403,7 +417,9 @@ public partial class MainWindow : Window
     private void FinishRecordingFromMax()
     {
         FinishRecording();
-        StatusText.Text = $"Hit {GuitarSample.MaxDurationSeconds:0} s max — sample saved.";
+        if (_guitarSample is not null)
+            StatusText.Text =
+                $"Hit {GuitarSample.MaxDurationSeconds:0} s max — {StatusText.Text}";
     }
 
     private void FinishRecording()
@@ -429,11 +445,22 @@ public partial class MainWindow : Window
         }
 
         _guitarSample = sample;
+        string? saveNote = null;
+        try
+        {
+            GuitarSampleStore.Save(sample);
+            saveNote = GuitarSampleStore.LastSamplePath;
+        }
+        catch (Exception ex)
+        {
+            saveNote = $"disk save failed ({ex.Message})";
+        }
+
         UpdateSampleStatus();
         UpdateTransportUi();
         var trimNote = trimSilence ? "quiet head/tail trimmed" : "trim off — full take kept";
         StatusText.Text =
-            $"Sample ready ({sample.DurationSeconds:0.0} s, {trimNote}). Use Start loop playback to audition through NAM.";
+            $"Sample ready ({sample.DurationSeconds:0.0} s, {trimNote}). Saved: {saveNote}. Use Start loop playback to audition through NAM.";
     }
 
     private void CancelRecording()
@@ -454,9 +481,15 @@ public partial class MainWindow : Window
 
     private void UpdateSampleStatus()
     {
-        SampleStatusText.Text = _guitarSample is null
-            ? "No sample (max 8 s). Stop monitoring before recording."
-            : $"Sample {_guitarSample.DurationSeconds:0.0} s @ {_guitarSample.SampleRate} Hz (loop crossfade).";
+        if (_guitarSample is null)
+        {
+            SampleStatusText.Text =
+                $"No sample (max 8 s). Stop monitoring before recording. Saves to: {GuitarSampleStore.SamplesDirectory}";
+            return;
+        }
+
+        SampleStatusText.Text =
+            $"Sample {_guitarSample.DurationSeconds:0.0} s @ {_guitarSample.SampleRate} Hz (loop crossfade). File: {GuitarSampleStore.LastSamplePath}";
     }
 
     private void UpdateTransportUi()
