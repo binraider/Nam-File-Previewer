@@ -32,6 +32,51 @@ dotnet run --project src\NamFilePreviewer\NamFilePreviewer.csproj -c Release
 
 Or open `NamFilePreviewer.sln` in Visual Studio / Cursor C# Dev Kit and F5.
 
+## Sharing (no SDK on the other PC)
+
+Self-contained **win-x64** folder publish — recipients do **not** need the .NET SDK or runtime installed. Prefer a **folder** publish over single-file for this WPF + audio app (more reliable with native WPF bits).
+
+```powershell
+cd "E:\Development\NamFile-Previewer\Nam-File-Previewer"
+
+dotnet publish src\NamFilePreviewer\NamFilePreviewer.csproj `
+  -c Release `
+  -r win-x64 `
+  --self-contained true `
+  -p:PublishSingleFile=false `
+  -p:PublishReadyToRun=true `
+  -o publish\win-x64
+
+# Optional zip of that folder:
+Compress-Archive -Path publish\win-x64\* -DestinationPath publish\NamFilePreviewer-win-x64.zip -Force
+```
+
+**Output lands at:**
+
+| Artifact | Path |
+| --- | --- |
+| Run folder | `E:\Development\NamFile-Previewer\Nam-File-Previewer\publish\win-x64\` |
+| Exe | `…\publish\win-x64\NamFilePreviewer.exe` |
+| Zip (if created) | `…\publish\NamFilePreviewer-win-x64.zip` |
+
+Recipients: unzip → run `NamFilePreviewer.exe` on **64-bit Windows 10/11**.
+
+### What they still need on the machine
+
+| Need | Notes |
+| --- | --- |
+| **.NET SDK / runtime** | **Not required** (bundled in the folder, ~140 MB). |
+| **ASIO interface drivers** | Required only for ASIO mode (e.g. PreSonus AudioBox ASIO). Install the vendor’s Windows driver. Without ASIO, **WASAPI** still works with built-in Windows audio. |
+| **VC++ redistributable** | Usually **not** an extra step for this app: self-contained .NET includes its native bits; ASIO comes from the **soundcard driver’s** installer (which typically brings any VC++ bits that driver needs). If a machine is stripped bare and ASIO fails to load oddly, install [VC++ 2015–2022 x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) — uncommon for normal Windows PCs. |
+
+Optional single-file (larger first-run extract; folder preferred):
+
+```powershell
+dotnet publish src\NamFilePreviewer\NamFilePreviewer.csproj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+  -o publish\win-x64-single
+```
+
 ## Using it
 
 1. **Browse…** to a **root** folder. The app recursively finds every `.nam` under it and lists each as a **relative path** from that root (so same names in different subfolders stay distinct).
