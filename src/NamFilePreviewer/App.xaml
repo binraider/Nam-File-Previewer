@@ -10,7 +10,7 @@
         <Color x:Key="InkColor">#EAF0EA</Color>
         <Color x:Key="MutedColor">#A9C0BC</Color>
         <Color x:Key="AccentColor">#E3B862</Color>
-        <Color x:Key="AccentInkColor">#231A06</Color>
+        <Color x:Key="AccentInkColor">#0A2540</Color>
         <Color x:Key="AccentHoverColor">#F0C97A</Color>
         <Color x:Key="RigColor">#63E0F5</Color>
         <Color x:Key="FieldColor">#2AA3A6</Color>
@@ -106,8 +106,10 @@
                         <Border x:Name="Bd"
                                 Background="{TemplateBinding Background}"
                                 Padding="{TemplateBinding Padding}"
-                                SnapsToDevicePixels="True">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                SnapsToDevicePixels="True"
+                                TextElement.Foreground="{TemplateBinding Foreground}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
