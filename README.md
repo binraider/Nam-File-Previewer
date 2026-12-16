@@ -1,0 +1,123 @@
+# NAM File Previewer
+
+Windows desktop app for auditioning Neural Amp Modeler (`.nam`) profiles with live guitar monitoring.
+
+**Target machine:** Marshall’s DESKTOP-E7D8QFS (VOX 30) with PreSonus **AudioBox 96** ASIO.
+
+## Stack
+
+| Layer | Package / tech |
+| --- | --- |
+| UI | WPF (`net9.0-windows`) |
+| NAM | [NAudio.Nam](https://www.nuget.org/packages/NAudio.Nam/) 3.4.0-preview.2 (A2-Lite/Full, A1 WaveNet, LSTM) |
+| ASIO | [NAudio.Asio](https://www.nuget.org/packages/NAudio.Asio/) `AsioDevice.InitDuplex` |
+| Fallback | NAudio.Wasapi shared capture → process → playback |
+
+No Visual Studio C++ Build Tools or Python required for this MVP.
+
+## Requirements
+
+- Windows 10/11
+- [.NET 9 SDK](https://dotnet.microsoft.com/download) (or newer SDK that can target `net9.0-windows`)
+- PreSonus AudioBox ASIO drivers installed (this machine already has `AudioBox ASIO Driver`)
+- Guitar into AudioBox instrument input; speakers/headphones on the same interface
+
+## Build & run
+
+```powershell
+cd "E:\Music Projects\VOX 30\nam-file-previewer"
+dotnet build src\NamFilePreviewer\NamFilePreviewer.csproj -c Release
+dotnet run --project src\NamFilePreviewer\NamFilePreviewer.csproj -c Release
+```
+
+Or open `NamFilePreviewer.sln` in Visual Studio / Cursor C# Dev Kit and F5.
+
+## Using it
+
+1. **Browse…** to a **root** folder. The app recursively finds every `.nam` under it and lists each as a **relative path** from that root (so same names in different subfolders stay distinct).
+2. Leave **ASIO** selected. The driver combo prefers **AudioBox ASIO Driver**.
+3. Confirm input channel (usually 0 for instrument) and output L/R.
+4. Click **Start monitoring**.
+5. Click a `.nam` in the list to hot-swap (load happens off the audio thread).
+6. Optional: switch **Model quality** between A2-Full (1.0) and A2-Lite (0.0).
+7. **Match loudness metadata** (default **on**): when a `.nam` includes trainer `loudness`, apply makeup gain ≈ `−18 − loudness` dB so swaps/cycling stay more even. Missing metadata → unity. Turn **off** for raw capture levels.
+8. **Guitar sample / loop**
+   - **Stop** live monitoring (and cycling) first — recording is blocked while audio is running.
+   - **Record sample** / **Stop record** (auto-stops at **8 s** max) from the current ASIO/WASAPI input. **Trim quiet head/tail** (default **on**) drops near-silence at both ends (tiny pads + short fades); turn off to keep the full take.
+   - **Start loop playback** (beside Start monitoring) feeds that DI loop into NAM instead of live input (short crossfade at the loop point).
+   - Shared **Stop** ends both live monitoring and loop playback.
+   - Click, auto-cycle, hot-swap, and loudness match work in both live and loop modes.
+9. **Auto-cycle:** set **Seconds per profile** (2–15 s, default 10), then **Start cycling**.
+   - Starts from the current selection (or the first item if none).
+   - Advances forward through the list and **wraps to the top** after the last entry.
+   - Uses the same load/hot-swap path as a click.
+   - Starts audio automatically if needed (keeps current live/loop mode when already running). **Stop** ends audio and cycling.
+
+### AudioBox / ASIO notes
+
+- Prefer the vendor **AudioBox ASIO Driver**, not WASAPI or ASIO4ALL, for lowest latency.
+- Close other apps that may exclusive-lock the AudioBox (DAWs, other ASIO hosts).
+- Set the interface sample rate to **48 kHz** in the PreSonus control panel when possible — most NAM captures are 48 kHz. `NamProcessor` does not resample; the app requests 48 kHz (or the loaded model’s rate) from ASIO.
+- If ASIO start fails (device busy / disconnected), switch to **WASAPI** as a higher-latency fallback, or free the AudioBox and retry ASIO.
+- Amp-only captures without a cabinet IR will sound harsh; cab IR is out of MVP scope.
+
+## Project layout
+
+```
+nam-file-previewer/
+  NamFilePreviewer.sln
+  README.md
+  src/NamFilePreviewer/
+    MainWindow.xaml(.cs)     # folder list + device UI
+    Audio/
+      AsioMonitorEngine.cs   # duplex NAM monitoring
+      WasapiMonitorEngine.cs # shared WASAPI fallback
+      DeviceEnumeration.cs   # AudioBox preference
+```
+
+## Git
+
+Path: `E:\Music Projects\VOX 30\nam-file-previewer`
+
+**Use this branch for the real app:**
+
+```powershell
+git checkout cursor/nam-file-previewer-mvp-4364
+# or: git checkout main   # local alias of the same tip
+```
+
+### If GitHub looks empty / “broken”
+
+Attaching an empty GitHub repo created **two unrelated histories**:
+
+| Branch | What it is |
+| --- | --- |
+| `cursor/nam-file-previewer-mvp-4364` / local `main` | Full NAM File Previewer (WPF + src) — **this is the real work** |
+| `master` / `origin/master` | GitHub’s template “Initial commit” (LICENSE + stub README only) — **not** the app |
+
+There is no shared merge-base between them. Checking out `master` makes the project look gone; switch back to the feature/`main` branch above.
+
+`origin` → `https://github.com/binraider/NameFilePreviewer.git`. The real commits are on `origin/cursor/nam-file-previewer-mvp-4364`. On GitHub, set the **default branch** to that (or push local `main` and make it default) so the repo homepage shows the app — no force-push required.
+
+## What’s working vs missing
+
+**Working (MVP)**
+
+- Root folder picker + recursive `.nam` scan (relative paths in the list)
+- Click to load / hot-swap `NamProcessor`
+- Auto-cycle audition (2–15 s, wraps; auto-starts monitoring if needed)
+- Optional loudness matching from `.nam` metadata (`gain_dB ≈ −18 − loudness`; default on)
+- Guitar sample record (max 8 s) + seamless loop playback through NAM
+- ASIO duplex monitoring with AudioBox preference
+- WASAPI shared fallback
+- A2 quality size (Lite vs Full)
+
+**Not in MVP**
+
+- Cabinet IR chain, EQ, gate
+- Installer / signing
+- Exclusive-mode WASAPI polish / WasapiRecorder migration
+
+## License notes
+
+App code: use freely for Marshall’s project. NAudio.* packages are MIT. NAM Core ports inside NAudio.Nam are MIT (Steven Atkinson). ASIO is a trademark of Steinberg — this app only consumes installed drivers.
