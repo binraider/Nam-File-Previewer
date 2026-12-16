@@ -498,7 +498,7 @@ public partial class MainWindow : Window
 
         _cycleIndex = NamList.SelectedIndex >= 0 ? NamList.SelectedIndex : 0;
         _cycling = true;
-        CycleButton.Content = "Stop cycling";
+        CycleButtonLabel.Text = "Stop cycling";
         ApplyCycleIntervalFromSlider();
         SelectCycleIndex(_cycleIndex);
         _cycleTimer.Start();
@@ -571,7 +571,7 @@ public partial class MainWindow : Window
         _cycleTimer.Stop();
         _cycling = false;
         if (updateUi && CycleButton is not null)
-            CycleButton.Content = "Start cycling";
+            CycleButtonLabel.Text = "Start cycling";
     }
 
     private IMonitorEngine CreateEngine(GuitarSample? loop)

@@ -33,11 +33,17 @@
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,2,0,0">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <Button x:Name="StartButton" Content="Start monitoring" Click="StartButton_Click"/>
-                    <Button x:Name="LoopButton" Content="Start loop playback" Click="LoopButton_Click"
-                            Style="{StaticResource GhostButton}" IsEnabled="False"/>
-                    <Button x:Name="StopButton" Content="Stop" Click="StopButton_Click"
-                            Style="{StaticResource GhostButton}" IsEnabled="False"/>
+                    <Button x:Name="StartButton" Click="StartButton_Click">
+                        <TextBlock Text="Start monitoring" Foreground="#041E3A" FontWeight="SemiBold"/>
+                    </Button>
+                    <Button x:Name="LoopButton" Click="LoopButton_Click"
+                            Style="{StaticResource GhostButton}" IsEnabled="False">
+                        <TextBlock Text="Start loop playback" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                    </Button>
+                    <Button x:Name="StopButton" Click="StopButton_Click"
+                            Style="{StaticResource GhostButton}" IsEnabled="False">
+                        <TextBlock Text="Stop" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                    </Button>
                 </StackPanel>
                 <TextBlock x:Name="ActiveModelText" Text="No model loaded"
                            VerticalAlignment="Center" Margin="18,0,0,0"
@@ -57,7 +63,9 @@
             <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" Padding="14">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                        <Button DockPanel.Dock="Right" Content="Browse…" Click="BrowseFolder_Click"/>
+                        <Button DockPanel.Dock="Right" Click="BrowseFolder_Click">
+                            <TextBlock Text="Browse…" Foreground="#041E3A" FontWeight="SemiBold"/>
+                        </Button>
                         <TextBox x:Name="FolderPathBox" IsReadOnly="True"
                                  VerticalContentAlignment="Center"
                                  Margin="0,0,12,0"
@@ -150,10 +158,14 @@
 
                         <TextBlock Text="GUITAR SAMPLE" Style="{StaticResource SectionLabel}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <Button x:Name="RecordButton" Content="Record sample" Click="RecordButton_Click"/>
-                            <Button x:Name="StopRecordButton" Content="Stop record"
+                            <Button x:Name="RecordButton" Click="RecordButton_Click">
+                                <TextBlock Text="Record sample" Foreground="#041E3A" FontWeight="SemiBold"/>
+                            </Button>
+                            <Button x:Name="StopRecordButton"
                                     Style="{StaticResource GhostButton}"
-                                    Click="StopRecordButton_Click" IsEnabled="False"/>
+                                    Click="StopRecordButton_Click" IsEnabled="False">
+                                <TextBlock Text="Stop record" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                            </Button>
                         </StackPanel>
                         <CheckBox x:Name="TrimSilenceCheck"
                                   Content="Trim quiet head/tail"
@@ -166,9 +178,12 @@
                         <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,10,0,14"/>
 
                         <TextBlock Text="AUTO-CYCLE" Style="{StaticResource SectionLabel}"/>
-                        <Button x:Name="CycleButton" Content="Start cycling"
+                        <Button x:Name="CycleButton"
                                 HorizontalAlignment="Left" Margin="0,0,0,12"
-                                Click="CycleButton_Click"/>
+                                Click="CycleButton_Click">
+                            <TextBlock x:Name="CycleButtonLabel" Text="Start cycling"
+                                       Foreground="#041E3A" FontWeight="SemiBold"/>
+                        </Button>
                         <DockPanel Margin="0,0,0,6">
                             <TextBlock DockPanel.Dock="Right" x:Name="CycleIntervalLabel"
                                        Text="10 s" Width="40" TextAlignment="Right"
