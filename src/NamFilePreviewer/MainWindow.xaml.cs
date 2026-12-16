@@ -501,6 +501,69 @@ public partial class MainWindow : Window
         StopButton.IsEnabled = running;
         RecordButton.IsEnabled = !running && !recording && !_cycling;
         StopRecordButton.IsEnabled = recording;
+        EditSampleButton.IsEnabled = !running && !recording && !_cycling && _guitarSample is not null;
+    }
+
+    private void EditSampleButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_guitarSample is null)
+        {
+            StatusText.Text = "Record or load a guitar sample first.";
+            return;
+        }
+
+        if (_engine?.IsRunning == true || _cycling || _recorder?.IsRecording == true)
+        {
+            StatusText.Text = "Stop monitoring/cycling/recording before editing the sample.";
+            return;
+        }
+
+        ClipPlaybackRoute route;
+        try
+        {
+            route = BuildClipPlaybackRoute();
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = ex.Message;
+            MessageBox.Show(this, ex.Message, "Playback route", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var editor = new SampleEditorWindow(_guitarSample, route) { Owner = this };
+        var changed = editor.ShowDialog() == true;
+        _guitarSample = editor.CurrentSample;
+        UpdateSampleStatus();
+        UpdateTransportUi();
+        if (changed)
+            StatusText.Text =
+                $"Sample trimmed to {_guitarSample.DurationSeconds:0.0} s and saved to {GuitarSampleStore.LastSamplePath}.";
+    }
+
+    private ClipPlaybackRoute BuildClipPlaybackRoute()
+    {
+        if (AsioRadio.IsChecked == true)
+        {
+            if (AsioDriverCombo.SelectedItem is not AsioDriverInfo driver)
+                throw new InvalidOperationException("Select an ASIO driver.");
+            var outL = (OutputLeftCombo.SelectedItem as ChannelChoice)?.Index ?? 0;
+            var outR = (OutputRightCombo.SelectedItem as ChannelChoice)?.Index ?? Math.Min(1, outL);
+            return new ClipPlaybackRoute(
+                UseAsio: true,
+                AsioDriverName: driver.Name,
+                AsioOutputLeft: outL,
+                AsioOutputRight: outR,
+                WasapiRenderId: null);
+        }
+
+        if (WasapiRenderCombo.SelectedItem is not WasapiEndpointInfo render)
+            throw new InvalidOperationException("Select a WASAPI playback device.");
+        return new ClipPlaybackRoute(
+            UseAsio: false,
+            AsioDriverName: null,
+            AsioOutputLeft: 0,
+            AsioOutputRight: 0,
+            WasapiRenderId: render.Id);
     }
 
     private void CycleButton_Click(object sender, RoutedEventArgs e)

@@ -2,26 +2,26 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="NAM File Previewer"
-        Height="1100" Width="1280"
-        MinHeight="1000" MinWidth="1040"
+        Height="1140" Width="1280"
+        MinHeight="1040" MinWidth="1040"
         Background="{StaticResource BgBrush}"
         Foreground="{StaticResource InkBrush}"
         FontFamily="{StaticResource UiFont}"
         Loaded="Window_Loaded"
         Closed="Window_Closed">
 
-    <DockPanel Margin="24">
+    <DockPanel Margin="20">
         <!-- Header: UltraRig-style spaced display wordmark + status -->
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
-            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,24,0">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,20,0">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="NAM" Style="{StaticResource DisplayTitle}" Foreground="{StaticResource AccentBrush}"/>
                     <TextBlock Text=" FILE" Style="{StaticResource DisplayTitle}"/>
                     <TextBlock Text=" PREVIEWER" Style="{StaticResource DisplayTitle}" Foreground="{StaticResource RigBrush}"/>
                 </StackPanel>
-                <Border Height="3" Width="120" HorizontalAlignment="Left" Background="{StaticResource AccentBrush}" Margin="0,6,0,0"/>
+                <Border Height="3" Width="110" HorizontalAlignment="Left" Background="{StaticResource AccentBrush}" Margin="0,5,0,0"/>
             </StackPanel>
-            <Border Background="{StaticResource SurfaceBrush}" Padding="14,10" VerticalAlignment="Center">
+            <Border Background="{StaticResource SurfaceBrush}" Padding="13,9" VerticalAlignment="Center">
                 <TextBlock x:Name="StatusText"
                            Text="Ready"
                            Style="{StaticResource StatusText}"/>
@@ -29,7 +29,7 @@
         </DockPanel>
 
         <!-- Transport bar -->
-        <Border DockPanel.Dock="Bottom" Padding="0,16,0,0"
+        <Border DockPanel.Dock="Bottom" Padding="0,12,0,0"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,2,0,0">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
@@ -46,7 +46,7 @@
                     </Button>
                 </StackPanel>
                 <TextBlock x:Name="ActiveModelText" Text="No model loaded"
-                           VerticalAlignment="Center" Margin="18,0,0,0"
+                           VerticalAlignment="Center" Margin="16,0,0,0"
                            Foreground="{StaticResource MutedBrush}"
                            TextWrapping="Wrap"/>
             </DockPanel>
@@ -55,20 +55,20 @@
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="560"/>
-                <ColumnDefinition Width="28"/>
+                <ColumnDefinition Width="22"/>
                 <ColumnDefinition Width="400" MinWidth="380"/>
             </Grid.ColumnDefinitions>
 
             <!-- Profile list -->
-            <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" Padding="14">
+            <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" Padding="13">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                         <Button DockPanel.Dock="Right" Click="BrowseFolder_Click">
                             <TextBlock Text="Browse…" Foreground="#041E3A" FontWeight="SemiBold"/>
                         </Button>
                         <TextBox x:Name="FolderPathBox" IsReadOnly="True"
                                  VerticalContentAlignment="Center"
-                                 Margin="0,0,12,0"
+                                 Margin="0,0,10,0"
                                  TextWrapping="NoWrap"
                                  HorizontalScrollBarVisibility="Auto"/>
                     </DockPanel>
@@ -94,12 +94,14 @@
                 </DockPanel>
             </Border>
 
-            <!-- Settings panel -->
-            <Border Grid.Column="2" Background="{StaticResource SurfaceBrush}" Padding="18,16">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+            <!-- Settings panel — mid density between tall and compact -->
+            <Border Grid.Column="2" Background="{StaticResource SurfaceBrush}" Padding="15,13">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="0,0,3,0">
                     <StackPanel>
                         <TextBlock Text="AUDIO" Style="{StaticResource SectionLabel}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <RadioButton x:Name="AsioRadio" Content="ASIO" IsChecked="True"
                                          Checked="Backend_Checked"/>
                             <RadioButton x:Name="WasapiRadio" Content="WASAPI"
@@ -110,22 +112,24 @@
                         <ComboBox x:Name="AsioDriverCombo" DisplayMemberPath="Name"
                                   SelectionChanged="AsioDriverCombo_SelectionChanged"/>
 
-                        <Grid Margin="0,0,0,14">
+                        <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="10"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Input ch" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Input ch" Foreground="{StaticResource MutedBrush}"
+                                           FontSize="12" Margin="0,0,0,3"/>
                                 <ComboBox x:Name="InputChannelCombo" Margin="0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Output L / R" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Output L / R" Foreground="{StaticResource MutedBrush}"
+                                           FontSize="12" Margin="0,0,0,3"/>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="7"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <ComboBox x:Name="OutputLeftCombo" Grid.Column="0" Margin="0"/>
@@ -140,7 +144,7 @@
                         <TextBlock Text="WASAPI PLAYBACK" Style="{StaticResource SectionLabel}"/>
                         <ComboBox x:Name="WasapiRenderCombo" DisplayMemberPath="FriendlyName"/>
 
-                        <TextBlock Text="MODEL QUALITY" Style="{StaticResource SectionLabel}" Margin="0,4,0,8"/>
+                        <TextBlock Text="MODEL QUALITY" Style="{StaticResource SectionLabel}"/>
                         <ComboBox x:Name="QualityCombo" SelectionChanged="QualityCombo_SelectionChanged">
                             <ComboBoxItem Content="A2-Full / largest (1.0)" Tag="1.0" IsSelected="True"/>
                             <ComboBoxItem Content="A2-Lite / smallest (0.0)" Tag="0.0"/>
@@ -154,10 +158,10 @@
                         <TextBlock Style="{StaticResource HintText}"
                                    Text="On: gain_dB ≈ −18 − loudness when the .nam has metadata; unity if missing."/>
 
-                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,18,0,14"/>
+                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,12,0,10"/>
 
                         <TextBlock Text="GUITAR SAMPLE" Style="{StaticResource SectionLabel}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                             <Button x:Name="RecordButton" Click="RecordButton_Click">
                                 <TextBlock Text="Record sample" Foreground="#041E3A" FontWeight="SemiBold"/>
                             </Button>
@@ -166,41 +170,47 @@
                                     Click="StopRecordButton_Click" IsEnabled="False">
                                 <TextBlock Text="Stop record" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
                             </Button>
+                            <Button x:Name="EditSampleButton"
+                                    Style="{StaticResource GhostButton}"
+                                    Click="EditSampleButton_Click" IsEnabled="False">
+                                <TextBlock Text="Edit sample…" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                            </Button>
                         </StackPanel>
                         <CheckBox x:Name="TrimSilenceCheck"
                                   Content="Trim quiet head/tail"
                                   IsChecked="True"
-                                  Margin="0,0,0,4"/>
+                                  Margin="0,0,0,3"/>
                         <TextBlock x:Name="SampleStatusText"
                                    Text="No sample (max 8 s). Stop monitoring before recording."
-                                   Style="{StaticResource HintText}" Margin="0,0,0,8"/>
+                                   Style="{StaticResource HintText}" Margin="0,0,0,6"/>
 
-                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,10,0,14"/>
+                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,8,0,10"/>
 
                         <TextBlock Text="AUTO-CYCLE" Style="{StaticResource SectionLabel}"/>
                         <Button x:Name="CycleButton"
-                                HorizontalAlignment="Left" Margin="0,0,0,12"
+                                HorizontalAlignment="Left" Margin="0,0,0,8"
                                 Click="CycleButton_Click">
                             <TextBlock x:Name="CycleButtonLabel" Text="Start cycling"
                                        Foreground="#041E3A" FontWeight="SemiBold"/>
                         </Button>
-                        <DockPanel Margin="0,0,0,6">
+                        <DockPanel Margin="0,0,0,4">
                             <TextBlock DockPanel.Dock="Right" x:Name="CycleIntervalLabel"
-                                       Text="10 s" Width="40" TextAlignment="Right"
+                                       Text="10 s" Width="38" TextAlignment="Right"
                                        Foreground="{StaticResource AccentBrush}"
                                        FontFamily="{StaticResource UiFontSemi}"
                                        VerticalAlignment="Center"/>
                             <TextBlock Text="Seconds per profile"
                                        Foreground="{StaticResource MutedBrush}"
+                                       FontSize="12"
                                        VerticalAlignment="Center"/>
                         </DockPanel>
                         <Slider x:Name="CycleIntervalSlider"
                                 Minimum="2" Maximum="15" Value="10"
                                 TickFrequency="1" IsSnapToTickEnabled="True"
-                                Margin="0,0,0,10"
+                                Margin="0,0,0,6"
                                 ValueChanged="CycleIntervalSlider_ValueChanged"/>
 
-                        <TextBlock Style="{StaticResource HintText}" Margin="0,6,0,0"
+                        <TextBlock Style="{StaticResource HintText}"
                                    Text="Prefer AudioBox ASIO. Live cycling uses Seconds per profile; with loop playback on, each .nam gets one full sample pass then advances."/>
                     </StackPanel>
                 </ScrollViewer>
