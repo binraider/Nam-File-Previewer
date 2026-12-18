@@ -88,7 +88,7 @@ dotnet publish src\NamFilePreviewer\NamFilePreviewer.csproj -c Release -r win-x6
 7. **Match loudness metadata** (default **on**): when a `.nam` includes trainer `loudness`, apply makeup gain ≈ `−18 − loudness` dB so swaps/cycling stay more even. Missing metadata → unity. Turn **off** for raw capture levels.
 8. **Guitar sample / loop**
    - **Stop** live monitoring (and cycling) first — recording is blocked while audio is running.
-   - **Record sample** / **Stop record** (auto-stops at **8 s** max) from the current ASIO/WASAPI input. **Trim quiet head/tail** (default **on**) drops near-silence at both ends (tiny pads + short fades); turn off to keep the full take.
+   - **Record sample** / **Stop record** (auto-stops at **30 s** max) from the current ASIO/WASAPI input. **Trim quiet head/tail** (default **on**) drops near-silence at both ends (tiny pads + short fades); turn off to keep the full take.
    - On finalize, the clip is written as mono float WAV `last-guitar-sample.wav` under a `samples` folder next to the exe when writable, otherwise `%LocalAppData%\NamFilePreviewer\samples`. That file is auto-loaded on next startup.
    - **Start loop playback** (beside Start monitoring) feeds that DI loop into NAM instead of live input (short crossfade at the loop point).
    - Shared **Stop** ends both live monitoring and loop playback.
@@ -152,7 +152,7 @@ There is no shared merge-base between them. Checking out `master` makes the proj
 - Click to load / hot-swap `NamProcessor`
 - Auto-cycle audition (live: 2–15 s timer; loop: one sample pass per `.nam`; wraps; auto-starts if needed)
 - Optional loudness matching from `.nam` metadata (`gain_dB ≈ −18 − loudness`; default on)
-- Guitar sample record (max 8 s) + seamless loop playback through NAM
+- Guitar sample record (max 30 s) + seamless loop playback through NAM
 - ASIO duplex monitoring with AudioBox preference
 - WASAPI shared fallback
 - A2 quality size (Lite vs Full)

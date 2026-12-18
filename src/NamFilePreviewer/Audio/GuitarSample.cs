@@ -8,7 +8,7 @@ namespace NamFilePreviewer.Audio;
 public sealed class GuitarSample
 {
     public const int DefaultCrossfadeSamples = 256;
-    public const double MaxDurationSeconds = 8.0;
+    public const double MaxDurationSeconds = 30.0;
 
     /// <summary>Peak below this (~−46 dBFS) counts as near-silence.</summary>
     private const float SilencePeakThreshold = 0.005f;

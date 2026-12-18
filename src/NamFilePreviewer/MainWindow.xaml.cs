@@ -399,7 +399,7 @@ public partial class MainWindow : Window
 
             _recordUiTimer.Start();
             UpdateTransportUi();
-            StatusText.Text = "Recording guitar sample… play now. Stop record or wait for 8 s max.";
+            StatusText.Text = $"Recording guitar sample… play now. Stop record or wait for {GuitarSample.MaxDurationSeconds:0} s max.";
         }
         catch (Exception ex)
         {
@@ -484,7 +484,7 @@ public partial class MainWindow : Window
         if (_guitarSample is null)
         {
             SampleStatusText.Text =
-                $"No sample (max 8 s). Stop monitoring before recording. Saves to: {GuitarSampleStore.SamplesDirectory}";
+                $"No sample (max {GuitarSample.MaxDurationSeconds:0} s). Stop monitoring before recording. Saves to: {GuitarSampleStore.SamplesDirectory}";
             return;
         }
 

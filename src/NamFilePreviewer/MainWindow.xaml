@@ -181,7 +181,7 @@
                                   IsChecked="True"
                                   Margin="0,0,0,3"/>
                         <TextBlock x:Name="SampleStatusText"
-                                   Text="No sample (max 8 s). Stop monitoring before recording."
+                                   Text="No sample (max 30 s). Stop monitoring before recording."
                                    Style="{StaticResource HintText}" Margin="0,0,0,6"/>
 
                         <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,8,0,10"/>
