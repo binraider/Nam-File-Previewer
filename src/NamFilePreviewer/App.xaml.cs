@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using NamFilePreviewer.Localization;
 
 namespace NamFilePreviewer;
 
@@ -16,7 +17,9 @@ public partial class App : Application
                 break;
             }
         }
+
         base.OnStartup(e);
+        Loc.InitializeFromSavedPreference();
     }
 }
 

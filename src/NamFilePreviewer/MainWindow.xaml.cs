@@ -8,6 +8,7 @@ using NAudio.CoreAudioApi;
 using NAudio.Nam;
 using NAudio.Wave;
 using NamFilePreviewer.Audio;
+using NamFilePreviewer.Localization;
 using NamFilePreviewer.Models;
 
 namespace NamFilePreviewer;
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
     private bool _loopMode;
     /// <summary>Coalesce audio-thread loop-pass events onto one UI advance.</summary>
     private int _loopPassPending;
+    private bool _languageComboReady;
 
     public MainWindow()
     {
@@ -39,18 +41,58 @@ public partial class MainWindow : Window
         _cycleTimer.Tick += CycleTimer_Tick;
         _recordUiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _recordUiTimer.Tick += (_, _) => UpdateRecordProgressUi();
+        Loc.LanguageChanged += (_, _) => Dispatcher.Invoke(RefreshLocalizedChrome);
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        PopulateLanguageCombo();
         RefreshDevices();
         UpdateBackendEnabledState();
         UpdateCycleIntervalLabel();
         TryLoadPersistedSample();
         UpdateTransportUi();
-        StatusText.Text = "Pick a folder of .nam files, choose AudioBox ASIO, then Start.";
+        StatusText.Text = Loc.Get("StartupHint");
         if (!string.IsNullOrWhiteSpace(App.StartupFolder) && Directory.Exists(App.StartupFolder))
             LoadFolder(App.StartupFolder);
+    }
+
+    private void PopulateLanguageCombo()
+    {
+        LanguageCombo.ItemsSource = Loc.Languages
+            .Select(l => new LanguageChoice(l.Code, l.Display))
+            .ToList();
+        LanguageCombo.SelectedItem = LanguageCombo.Items
+            .Cast<LanguageChoice>()
+            .FirstOrDefault(c => c.Code == Loc.Current)
+            ?? LanguageCombo.Items[0];
+        _languageComboReady = true;
+    }
+
+    private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_languageComboReady || LanguageCombo.SelectedItem is not LanguageChoice choice)
+            return;
+        if (choice.Code == Loc.Current)
+            return;
+        Loc.Apply(choice.Code);
+    }
+
+    private void RefreshLocalizedChrome()
+    {
+        Title = Loc.Get("AppTitle");
+        if (!_cycling)
+            CycleButtonLabel.Text = Loc.Get("StartCycling");
+        else
+            CycleButtonLabel.Text = Loc.Get("StopCycling");
+        UpdateSampleStatus();
+        if (_loadedModel is null && _activePath is null)
+            ActiveModelText.Text = Loc.Get("NoModelLoaded");
+    }
+
+    private sealed record LanguageChoice(string Code, string Display)
+    {
+        public override string ToString() => Display;
     }
 
     private void TryLoadPersistedSample()
@@ -91,7 +133,7 @@ public partial class MainWindow : Window
         {
             AsioRadio.IsEnabled = false;
             WasapiRadio.IsChecked = true;
-            StatusText.Text = "No ASIO drivers found — WASAPI selected.";
+            StatusText.Text = Loc.Get("NoAsioDrivers");
         }
     }
 
@@ -141,7 +183,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Could not query ASIO channels: {ex.Message}";
+            StatusText.Text = Loc.Format("CouldNotQueryAsio", ex.Message);
         }
     }
 
@@ -167,7 +209,7 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Select root folder (searches subfolders for .nam)"
+            Title = Loc.Get("BrowseFolderTitle")
         };
         if (dialog.ShowDialog(this) != true)
             return;
@@ -198,13 +240,13 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Could not read folder: {ex.Message}";
+            StatusText.Text = Loc.Format("CouldNotReadFolder", ex.Message);
             return;
         }
 
         StatusText.Text = _items.Count == 0
-            ? "No .nam files under that folder."
-            : $"{_items.Count} .nam file(s) under root (recursive). Click one to load.";
+            ? Loc.Get("NoNamFiles")
+            : Loc.Format("NamFilesLoaded", _items.Count);
     }
 
     private async void NamList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -234,7 +276,7 @@ public partial class MainWindow : Window
     private async Task LoadModelAsync(string path)
     {
         var version = Interlocked.Increment(ref _loadVersion);
-        ActiveModelText.Text = $"Loading {Path.GetFileName(path)}…";
+        ActiveModelText.Text = Loc.Format("LoadingModel", Path.GetFileName(path));
         StatusText.Text = ActiveModelText.Text;
 
         try
@@ -257,20 +299,20 @@ public partial class MainWindow : Window
             ApplyLoudnessGain(model);
 
             var sub = processor.Submodel;
-            var rate = sub.SampleRate is int r and > 0 ? $"{r} Hz" : "unknown rate";
+            var rate = sub.SampleRate is int r and > 0 ? $"{r} Hz" : Loc.Get("UnknownRate");
             var kind = sub.IsA2Full ? "A2-Full" : sub.IsA2Lite ? "A2-Lite" : sub.Architecture;
-            var cycleNote = _cycling ? " · cycling" : "";
-            var modeNote = _loopMode ? " · loop" : "";
+            var cycleNote = _cycling ? Loc.Get("ModeCycling") : "";
+            var modeNote = _loopMode ? Loc.Get("ModeLoop") : "";
             var loudNote = LoudnessMatching.Describe(model.Metadata, LoudnessMatchEnabled);
             ActiveModelText.Text = $"{Path.GetFileName(path)} · {kind} · {rate}{cycleNote}{modeNote}";
-            StatusText.Text = $"Loaded {Path.GetFileName(path)} ({kind}, {sub.WeightCount} weights; {loudNote}).";
+            StatusText.Text = Loc.Format("LoadedModel", Path.GetFileName(path), kind, sub.WeightCount, loudNote);
         }
         catch (Exception ex)
         {
             if (version != _loadVersion)
                 return;
-            ActiveModelText.Text = "Load failed";
-            StatusText.Text = $"Failed to load {Path.GetFileName(path)}: {ex.Message}";
+            ActiveModelText.Text = Loc.Get("LoadFailed");
+            StatusText.Text = Loc.Format("FailedToLoad", Path.GetFileName(path), ex.Message);
         }
     }
 
@@ -278,7 +320,7 @@ public partial class MainWindow : Window
     {
         if (_recorder?.IsRecording == true)
         {
-            StatusText.Text = "Stop recording before live monitoring.";
+            StatusText.Text = Loc.Get("StopRecordingBeforeLive");
             return;
         }
         TryStartAudio(loop: false, showErrorDialog: true);
@@ -288,12 +330,12 @@ public partial class MainWindow : Window
     {
         if (_guitarSample is null)
         {
-            StatusText.Text = "Record a guitar sample first.";
+            StatusText.Text = Loc.Get("RecordSampleFirst");
             return;
         }
         if (_recorder?.IsRecording == true)
         {
-            StatusText.Text = "Stop recording before loop playback.";
+            StatusText.Text = Loc.Get("StopRecordingBeforeLoop");
             return;
         }
         TryStartAudio(loop: true, showErrorDialog: true);
@@ -304,7 +346,7 @@ public partial class MainWindow : Window
         StopCycling();
         TeardownEngine();
         UpdateTransportUi();
-        StatusText.Text = "Stopped";
+        StatusText.Text = Loc.Get("Stopped");
     }
 
     private bool TryStartAudio(bool loop, bool showErrorDialog)
@@ -339,9 +381,9 @@ public partial class MainWindow : Window
             TeardownEngine();
             _loopMode = false;
             UpdateTransportUi();
-            StatusText.Text = $"Could not start audio: {ex.Message}";
+            StatusText.Text = Loc.Format("CouldNotStartAudio", ex.Message);
             if (showErrorDialog)
-                MessageBox.Show(this, ex.Message, "Audio start failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, ex.Message, Loc.Get("AudioStartFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
     }
@@ -366,7 +408,7 @@ public partial class MainWindow : Window
     {
         if (_engine?.IsRunning == true || _cycling)
         {
-            StatusText.Text = "Stop monitoring/cycling before recording a sample.";
+            StatusText.Text = Loc.Get("StopBeforeRecord");
             return;
         }
         if (_recorder?.IsRecording == true)
@@ -386,26 +428,26 @@ public partial class MainWindow : Window
             if (AsioRadio.IsChecked == true)
             {
                 if (AsioDriverCombo.SelectedItem is not AsioDriverInfo driver)
-                    throw new InvalidOperationException("Select an ASIO driver.");
+                    throw new InvalidOperationException(Loc.Get("SelectAsioDriver"));
                 var input = (InputChannelCombo.SelectedItem as ChannelChoice)?.Index ?? 0;
                 _recorder.StartAsio(driver.Name, input, sampleRate, GuitarSample.MaxDurationSeconds);
             }
             else
             {
                 if (WasapiCaptureCombo.SelectedItem is not WasapiEndpointInfo capture)
-                    throw new InvalidOperationException("Select a WASAPI capture device.");
+                    throw new InvalidOperationException(Loc.Get("SelectWasapiCapture"));
                 _recorder.StartWasapi(capture.Id, sampleRate, GuitarSample.MaxDurationSeconds);
             }
 
             _recordUiTimer.Start();
             UpdateTransportUi();
-            StatusText.Text = $"Recording guitar sample… play now. Stop record or wait for {GuitarSample.MaxDurationSeconds:0} s max.";
+            StatusText.Text = Loc.Format("RecordingNow", GuitarSample.MaxDurationSeconds);
         }
         catch (Exception ex)
         {
             CancelRecording();
-            StatusText.Text = $"Could not start recording: {ex.Message}";
-            MessageBox.Show(this, ex.Message, "Record failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            StatusText.Text = Loc.Format("CouldNotStartRecording", ex.Message);
+            MessageBox.Show(this, ex.Message, Loc.Get("RecordFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -418,8 +460,7 @@ public partial class MainWindow : Window
     {
         FinishRecording();
         if (_guitarSample is not null)
-            StatusText.Text =
-                $"Hit {GuitarSample.MaxDurationSeconds:0} s max — {StatusText.Text}";
+            StatusText.Text = Loc.Format("HitMaxPrefix", GuitarSample.MaxDurationSeconds, StatusText.Text);
     }
 
     private void FinishRecording()
@@ -438,7 +479,7 @@ public partial class MainWindow : Window
         recorder.Dispose();
         if (sample is null)
         {
-            StatusText.Text = "Recording too short — try again.";
+            StatusText.Text = Loc.Get("RecordingTooShort");
             UpdateSampleStatus();
             UpdateTransportUi();
             return;
@@ -453,14 +494,13 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            saveNote = $"disk save failed ({ex.Message})";
+            saveNote = Loc.Format("DiskSaveFailed", ex.Message);
         }
 
         UpdateSampleStatus();
         UpdateTransportUi();
-        var trimNote = trimSilence ? "quiet head/tail trimmed" : "trim off — full take kept";
-        StatusText.Text =
-            $"Sample ready ({sample.DurationSeconds:0.0} s, {trimNote}). Saved: {saveNote}. Use Start loop playback to audition through NAM.";
+        var trimNote = trimSilence ? Loc.Get("TrimOnNote") : Loc.Get("TrimOffNote");
+        StatusText.Text = Loc.Format("SampleReady", sample.DurationSeconds, trimNote, saveNote);
     }
 
     private void CancelRecording()
@@ -475,21 +515,24 @@ public partial class MainWindow : Window
     {
         if (_recorder is null)
             return;
-        SampleStatusText.Text =
-            $"Recording… {_recorder.RecordedSeconds:0.0} / {GuitarSample.MaxDurationSeconds:0} s";
+        SampleStatusText.Text = Loc.Format(
+            "RecordingProgress", _recorder.RecordedSeconds, GuitarSample.MaxDurationSeconds);
     }
 
     private void UpdateSampleStatus()
     {
         if (_guitarSample is null)
         {
-            SampleStatusText.Text =
-                $"No sample (max {GuitarSample.MaxDurationSeconds:0} s). Stop monitoring before recording. Saves to: {GuitarSampleStore.SamplesDirectory}";
+            SampleStatusText.Text = Loc.Format(
+                "SampleNoneWithPath", GuitarSample.MaxDurationSeconds, GuitarSampleStore.SamplesDirectory);
             return;
         }
 
-        SampleStatusText.Text =
-            $"Sample {_guitarSample.DurationSeconds:0.0} s @ {_guitarSample.SampleRate} Hz (loop crossfade). File: {GuitarSampleStore.LastSamplePath}";
+        SampleStatusText.Text = Loc.Format(
+            "SampleReadyStatus",
+            _guitarSample.DurationSeconds,
+            _guitarSample.SampleRate,
+            GuitarSampleStore.LastSamplePath);
     }
 
     private void UpdateTransportUi()
@@ -508,13 +551,13 @@ public partial class MainWindow : Window
     {
         if (_guitarSample is null)
         {
-            StatusText.Text = "Record or load a guitar sample first.";
+            StatusText.Text = Loc.Get("RecordOrLoadSample");
             return;
         }
 
         if (_engine?.IsRunning == true || _cycling || _recorder?.IsRecording == true)
         {
-            StatusText.Text = "Stop monitoring/cycling/recording before editing the sample.";
+            StatusText.Text = Loc.Get("StopBeforeEdit");
             return;
         }
 
@@ -526,7 +569,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             StatusText.Text = ex.Message;
-            MessageBox.Show(this, ex.Message, "Playback route", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, ex.Message, Loc.Get("PlaybackRouteTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -536,8 +579,8 @@ public partial class MainWindow : Window
         UpdateSampleStatus();
         UpdateTransportUi();
         if (changed)
-            StatusText.Text =
-                $"Sample trimmed to {_guitarSample.DurationSeconds:0.0} s and saved to {GuitarSampleStore.LastSamplePath}.";
+            StatusText.Text = Loc.Format(
+                "SampleTrimmedSaved", _guitarSample.DurationSeconds, GuitarSampleStore.LastSamplePath);
     }
 
     private ClipPlaybackRoute BuildClipPlaybackRoute()
@@ -545,7 +588,7 @@ public partial class MainWindow : Window
         if (AsioRadio.IsChecked == true)
         {
             if (AsioDriverCombo.SelectedItem is not AsioDriverInfo driver)
-                throw new InvalidOperationException("Select an ASIO driver.");
+                throw new InvalidOperationException(Loc.Get("SelectAsioDriver"));
             var outL = (OutputLeftCombo.SelectedItem as ChannelChoice)?.Index ?? 0;
             var outR = (OutputRightCombo.SelectedItem as ChannelChoice)?.Index ?? Math.Min(1, outL);
             return new ClipPlaybackRoute(
@@ -557,7 +600,7 @@ public partial class MainWindow : Window
         }
 
         if (WasapiRenderCombo.SelectedItem is not WasapiEndpointInfo render)
-            throw new InvalidOperationException("Select a WASAPI playback device.");
+            throw new InvalidOperationException(Loc.Get("SelectWasapiPlayback"));
         return new ClipPlaybackRoute(
             UseAsio: false,
             AsioDriverName: null,
@@ -571,20 +614,20 @@ public partial class MainWindow : Window
         if (_cycling)
         {
             StopCycling();
-            StatusText.Text = "Cycling stopped (audio left running if it was on).";
+            StatusText.Text = Loc.Get("CyclingStoppedKeepAudio");
             UpdateTransportUi();
             return;
         }
 
         if (_items.Count == 0)
         {
-            StatusText.Text = "Load a root folder of .nam files before cycling.";
+            StatusText.Text = Loc.Get("LoadFolderBeforeCycle");
             return;
         }
 
         if (_recorder?.IsRecording == true)
         {
-            StatusText.Text = "Stop recording before cycling.";
+            StatusText.Text = Loc.Get("StopRecordingBeforeCycle");
             return;
         }
 
@@ -598,7 +641,7 @@ public partial class MainWindow : Window
 
         _cycleIndex = NamList.SelectedIndex >= 0 ? NamList.SelectedIndex : 0;
         _cycling = true;
-        CycleButtonLabel.Text = "Stop cycling";
+        CycleButtonLabel.Text = Loc.Get("StopCycling");
         SelectCycleIndex(_cycleIndex);
         SyncCycleAdvanceMode();
         UpdateTransportUi();
@@ -655,7 +698,7 @@ public partial class MainWindow : Window
         {
             StopCycling();
             UpdateTransportUi();
-            StatusText.Text = "Cycling stopped — audio is not running.";
+            StatusText.Text = Loc.Get("CyclingStoppedNoAudio");
             return;
         }
 
@@ -691,10 +734,10 @@ public partial class MainWindow : Window
         if (_loopMode && _engine?.IsLoopMode == true)
         {
             var secs = _guitarSample?.DurationSeconds ?? 0;
-            return $"Cycling on each sample pass (~{secs:0.0} s) from {_cycleIndex + 1}/{_items.Count} (wraps).";
+            return Loc.Format("CycleStatusLoop", secs, _cycleIndex + 1, _items.Count);
         }
 
-        return $"Cycling every {CycleIntervalSlider.Value:0} s from list position {_cycleIndex + 1}/{_items.Count} (wraps to top).";
+        return Loc.Format("CycleStatusTimer", CycleIntervalSlider.Value, _cycleIndex + 1, _items.Count);
     }
 
     private void SelectCycleIndex(int index)
@@ -739,7 +782,7 @@ public partial class MainWindow : Window
         _cycleTimer.Stop();
         _cycling = false;
         if (updateUi && CycleButton is not null)
-            CycleButtonLabel.Text = "Start cycling";
+            CycleButtonLabel.Text = Loc.Get("StartCycling");
     }
 
     private IMonitorEngine CreateEngine(GuitarSample? loop)
@@ -747,7 +790,7 @@ public partial class MainWindow : Window
         if (AsioRadio.IsChecked == true)
         {
             if (AsioDriverCombo.SelectedItem is not AsioDriverInfo driver)
-                throw new InvalidOperationException("Select an ASIO driver.");
+                throw new InvalidOperationException(Loc.Get("SelectAsioDriver"));
             var input = (InputChannelCombo.SelectedItem as ChannelChoice)?.Index ?? 0;
             var outL = (OutputLeftCombo.SelectedItem as ChannelChoice)?.Index ?? 0;
             var outR = (OutputRightCombo.SelectedItem as ChannelChoice)?.Index ?? Math.Min(1, outL);
@@ -760,9 +803,9 @@ public partial class MainWindow : Window
         }
 
         if (WasapiCaptureCombo.SelectedItem is not WasapiEndpointInfo capture)
-            throw new InvalidOperationException("Select a WASAPI capture device.");
+            throw new InvalidOperationException(Loc.Get("SelectWasapiCapture"));
         if (WasapiRenderCombo.SelectedItem is not WasapiEndpointInfo render)
-            throw new InvalidOperationException("Select a WASAPI playback device.");
+            throw new InvalidOperationException(Loc.Get("SelectWasapiPlayback"));
 
         var sr = loop?.SampleRate ?? 48000;
         if (loop is null && _processor?.Submodel.SampleRate is int wasapiRate and > 0)

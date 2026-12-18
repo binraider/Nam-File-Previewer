@@ -1,4 +1,5 @@
 using NAudio.Nam;
+using NamFilePreviewer.Localization;
 
 namespace NamFilePreviewer.Audio;
 
@@ -22,10 +23,10 @@ public static class LoudnessMatching
     public static string Describe(NamModelMetadata? metadata, bool enabled)
     {
         if (!enabled)
-            return "loudness match off";
+            return Loc.Get("LoudnessOff");
         if (metadata?.Loudness is not double loudness)
-            return "no loudness metadata (unity)";
+            return Loc.Get("LoudnessNoMeta");
         var gainDb = TargetLoudnessDb - loudness;
-        return $"loudness {loudness:0.0} dB → {gainDb:+0.0;-0.0} dB makeup";
+        return Loc.Format("LoudnessDescribe", loudness, gainDb);
     }
 }

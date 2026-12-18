@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using NamFilePreviewer.Audio;
+using NamFilePreviewer.Localization;
 
 namespace NamFilePreviewer;
 
@@ -58,7 +59,7 @@ public partial class SampleEditorWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Playback failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, ex.Message, Loc.Get("PlaybackFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -70,7 +71,7 @@ public partial class SampleEditorWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Playback failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, ex.Message, Loc.Get("PlaybackFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -79,7 +80,7 @@ public partial class SampleEditorWindow : Window
         var minSamples = Math.Max(1, (int)(_sample.SampleRate * MinSelectionSeconds));
         if (_endIndex - _startIndex < minSamples)
         {
-            MessageBox.Show(this, "Selection is too short to trim.", "Trim",
+            MessageBox.Show(this, Loc.Get("SelectionTooShort"), Loc.Get("TrimTitle"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -102,7 +103,7 @@ public partial class SampleEditorWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Trim failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, ex.Message, Loc.Get("TrimFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -165,16 +166,15 @@ public partial class SampleEditorWindow : Window
 
     private void UpdateInfo()
     {
-        InfoText.Text =
-            $"{_sample.DurationSeconds:0.000} s · {_sample.SampleRate} Hz · {_sample.Length:N0} samples";
+        InfoText.Text = Loc.Format(
+            "EditorInfo", _sample.DurationSeconds, _sample.SampleRate, _sample.Length);
     }
 
     private void UpdateMarkerLabel()
     {
         var startSec = _startIndex / (double)_sample.SampleRate;
         var endSec = _endIndex / (double)_sample.SampleRate;
-        MarkerText.Text =
-            $"Start {startSec:0.000} s  →  End {endSec:0.000} s  (selection {endSec - startSec:0.000} s)";
+        MarkerText.Text = Loc.Format("EditorMarkers", startSec, endSec, endSec - startSec);
     }
 
     private void RedrawWaveform()
