@@ -36,6 +36,9 @@
                     <Button x:Name="StartButton" Click="StartButton_Click">
                         <TextBlock x:Name="StartButtonLabel" Text="{DynamicResource StartMonitoring}" Foreground="#041E3A" FontWeight="SemiBold"/>
                     </Button>
+                    <Button x:Name="PlaySampleButton" Click="PlaySampleButton_Click" IsEnabled="False">
+                        <TextBlock x:Name="PlaySampleButtonLabel" Text="{DynamicResource PlaySample}" Foreground="#041E3A" FontWeight="SemiBold"/>
+                    </Button>
                     <Button x:Name="LoopButton" Click="LoopButton_Click"
                             Style="{StaticResource GhostButton}" IsEnabled="False">
                         <TextBlock x:Name="LoopButtonLabel" Text="{DynamicResource StartLoopPlayback}" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>

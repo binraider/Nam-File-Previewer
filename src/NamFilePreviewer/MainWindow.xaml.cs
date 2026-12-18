@@ -29,6 +29,9 @@ public partial class MainWindow : Window
     private bool _cycling;
     private int _cycleIndex;
     private bool _loopMode;
+    /// <summary>Armed: list clicks one-shot the guitar sample through the loaded NAM.</summary>
+    private bool _oneshotMode;
+    private FloatClipPlayer? _oneshotPlayer;
     /// <summary>Coalesce audio-thread loop-pass events onto one UI advance.</summary>
     private int _loopPassPending;
     private bool _languageComboReady;
@@ -112,6 +115,8 @@ public partial class MainWindow : Window
     {
         StopCycling(updateUi: false);
         CancelRecording();
+        StopOneshotPlayback();
+        _oneshotMode = false;
         TeardownEngine();
     }
 
@@ -302,10 +307,17 @@ public partial class MainWindow : Window
             var rate = sub.SampleRate is int r and > 0 ? $"{r} Hz" : Loc.Get("UnknownRate");
             var kind = sub.IsA2Full ? "A2-Full" : sub.IsA2Lite ? "A2-Lite" : sub.Architecture;
             var cycleNote = _cycling ? Loc.Get("ModeCycling") : "";
-            var modeNote = _loopMode ? Loc.Get("ModeLoop") : "";
+            var modeNote = _loopMode
+                ? Loc.Get("ModeLoop")
+                : _oneshotMode
+                    ? Loc.Get("ModeOneshot")
+                    : "";
             var loudNote = LoudnessMatching.Describe(model.Metadata, LoudnessMatchEnabled);
             ActiveModelText.Text = $"{Path.GetFileName(path)} · {kind} · {rate}{cycleNote}{modeNote}";
             StatusText.Text = Loc.Format("LoadedModel", Path.GetFileName(path), kind, sub.WeightCount, loudNote);
+
+            if (_oneshotMode)
+                PlaySampleOnceThroughCurrentNam();
         }
         catch (Exception ex)
         {
@@ -323,7 +335,38 @@ public partial class MainWindow : Window
             StatusText.Text = Loc.Get("StopRecordingBeforeLive");
             return;
         }
+        StopOneshotPlayback();
+        _oneshotMode = false;
         TryStartAudio(loop: false, showErrorDialog: true);
+    }
+
+    private void PlaySampleButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_guitarSample is null)
+        {
+            StatusText.Text = Loc.Get("NeedSampleForPlay");
+            return;
+        }
+        if (_recorder?.IsRecording == true)
+        {
+            StatusText.Text = Loc.Get("StopRecordingBeforePlaySample");
+            return;
+        }
+
+        StopCycling();
+        StopOneshotPlayback();
+        TeardownEngine();
+        _loopMode = false;
+        _oneshotMode = true;
+        UpdateTransportUi();
+        StatusText.Text = Loc.Get("PlaySampleModeHint");
+
+        if (_processor is not null && _activePath is not null)
+            PlaySampleOnceThroughCurrentNam();
+        else if (NamList.SelectedItem is NamListItem item)
+            _ = LoadModelAsync(item.FullPath);
+        else
+            StatusText.Text = Loc.Get("OneshotNeedsModel");
     }
 
     private void LoopButton_Click(object sender, RoutedEventArgs e)
@@ -338,25 +381,113 @@ public partial class MainWindow : Window
             StatusText.Text = Loc.Get("StopRecordingBeforeLoop");
             return;
         }
+        StopOneshotPlayback();
+        _oneshotMode = false;
         TryStartAudio(loop: true, showErrorDialog: true);
     }
 
     private void StopButton_Click(object sender, RoutedEventArgs e)
     {
         StopCycling();
+        StopOneshotPlayback();
+        _oneshotMode = false;
         TeardownEngine();
         UpdateTransportUi();
         StatusText.Text = Loc.Get("Stopped");
     }
 
+    private void PlaySampleOnceThroughCurrentNam()
+    {
+        if (!_oneshotMode)
+            return;
+        if (_guitarSample is null)
+        {
+            StatusText.Text = Loc.Get("NeedSampleForPlay");
+            return;
+        }
+        if (_processor is null)
+        {
+            StatusText.Text = Loc.Get("OneshotNeedsModel");
+            return;
+        }
+
+        try
+        {
+            var route = BuildClipPlaybackRoute();
+            var gain = LoudnessMatching.LinearGainFromMetadata(_loadedModel?.Metadata, LoudnessMatchEnabled);
+            var rendered = RenderSampleThroughNam(_guitarSample, _processor, gain);
+
+            StopOneshotPlayback();
+            _oneshotPlayer = new FloatClipPlayer(route);
+            _oneshotPlayer.Play(rendered, _guitarSample.SampleRate, 0, rendered.Length);
+            UpdateTransportUi();
+            var name = _activePath is null ? "?" : Path.GetFileName(_activePath);
+            StatusText.Text = Loc.Format("PlayingSampleOnce", name);
+        }
+        catch (Exception ex)
+        {
+            StopOneshotPlayback();
+            UpdateTransportUi();
+            StatusText.Text = Loc.Format("CouldNotStartAudio", ex.Message);
+            MessageBox.Show(this, ex.Message, Loc.Get("AudioStartFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private static float[] RenderSampleThroughNam(GuitarSample sample, NamProcessor processor, float gain)
+    {
+        var input = sample.Samples;
+        var output = new float[input.Length];
+        // Process in blocks to keep NAM buffers bounded.
+        const int block = 256;
+        var inBlock = new float[block];
+        var outBlock = new float[block];
+        var offset = 0;
+        while (offset < input.Length)
+        {
+            var n = Math.Min(block, input.Length - offset);
+            if (n == block)
+            {
+                Array.Copy(input, offset, inBlock, 0, block);
+                processor.Process(inBlock, outBlock);
+                Array.Copy(outBlock, 0, output, offset, block);
+            }
+            else
+            {
+                var inTail = new float[n];
+                var outTail = new float[n];
+                Array.Copy(input, offset, inTail, 0, n);
+                processor.Process(inTail, outTail);
+                Array.Copy(outTail, 0, output, offset, n);
+            }
+            offset += n;
+        }
+
+        if (gain != 1f)
+        {
+            for (var i = 0; i < output.Length; i++)
+                output[i] *= gain;
+        }
+
+        return output;
+    }
+
+    private void StopOneshotPlayback()
+    {
+        _oneshotPlayer?.Stop();
+        _oneshotPlayer?.Dispose();
+        _oneshotPlayer = null;
+    }
+
     private bool TryStartAudio(bool loop, bool showErrorDialog)
     {
         // Restart engine when switching live ↔ loop or when stopped.
-        if (_engine?.IsRunning == true && _loopMode == loop)
+        if (_engine?.IsRunning == true && _loopMode == loop && !_oneshotMode)
             return true;
 
         try
         {
+            StopOneshotPlayback();
+            _oneshotMode = false;
             TeardownEngine();
             _loopMode = loop;
             _engine = CreateEngine(loop ? _guitarSample : null);
@@ -539,12 +670,16 @@ public partial class MainWindow : Window
     {
         var running = _engine?.IsRunning == true;
         var recording = _recorder?.IsRecording == true;
-        StartButton.IsEnabled = !running && !recording;
-        LoopButton.IsEnabled = !running && !recording && _guitarSample is not null;
-        StopButton.IsEnabled = running;
-        RecordButton.IsEnabled = !running && !recording && !_cycling;
+        var oneshotBusy = _oneshotPlayer?.IsPlaying == true;
+        // Same rule as monitor/loop: while any transport mode is active, grey all three start buttons.
+        var modeActive = running || _oneshotMode || oneshotBusy;
+        StartButton.IsEnabled = !modeActive && !recording;
+        PlaySampleButton.IsEnabled = !modeActive && !recording && _guitarSample is not null;
+        LoopButton.IsEnabled = !modeActive && !recording && _guitarSample is not null;
+        StopButton.IsEnabled = modeActive;
+        RecordButton.IsEnabled = !modeActive && !recording && !_cycling;
         StopRecordButton.IsEnabled = recording;
-        EditSampleButton.IsEnabled = !running && !recording && !_cycling && _guitarSample is not null;
+        EditSampleButton.IsEnabled = !modeActive && !recording && !_cycling && _guitarSample is not null;
     }
 
     private void EditSampleButton_Click(object sender, RoutedEventArgs e)
@@ -555,7 +690,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_engine?.IsRunning == true || _cycling || _recorder?.IsRecording == true)
+        if (_engine?.IsRunning == true || _cycling || _oneshotMode || _recorder?.IsRecording == true)
         {
             StatusText.Text = Loc.Get("StopBeforeEdit");
             return;

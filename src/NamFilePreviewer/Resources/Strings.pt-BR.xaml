@@ -4,8 +4,15 @@
     <sys:String x:Key="AppTitle">NAM File Previewer</sys:String>
     <sys:String x:Key="StatusReady">Pronto</sys:String>
     <sys:String x:Key="StartMonitoring">Iniciar monitoramento</sys:String>
+    <sys:String x:Key="PlaySample">Tocar amostra</sys:String>
     <sys:String x:Key="StartLoopPlayback">Iniciar loop</sys:String>
     <sys:String x:Key="Stop">Parar</sys:String>
+    <sys:String x:Key="PlaySampleModeHint">Modo tocar amostra — clique em um .nam para audicionar a amostra uma vez por ele.</sys:String>
+    <sys:String x:Key="PlayingSampleOnce">Tocando a amostra uma vez por {0}…</sys:String>
+    <sys:String x:Key="ModeOneshot"> · uma vez</sys:String>
+    <sys:String x:Key="NeedSampleForPlay">Grave uma amostra de guitarra antes de usar Tocar amostra.</sys:String>
+    <sys:String x:Key="StopRecordingBeforePlaySample">Pare a gravação antes do modo Tocar amostra.</sys:String>
+    <sys:String x:Key="OneshotNeedsModel">Carregue ou clique em um perfil .nam para tocar a amostra.</sys:String>
     <sys:String x:Key="NoModelLoaded">Nenhum modelo carregado</sys:String>
     <sys:String x:Key="Browse">Procurar…</sys:String>
     <sys:String x:Key="NamProfiles">PERFIS .NAM</sys:String>

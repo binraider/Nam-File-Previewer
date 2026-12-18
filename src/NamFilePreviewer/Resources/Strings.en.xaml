@@ -4,8 +4,15 @@
     <sys:String x:Key="AppTitle">NAM File Previewer</sys:String>
     <sys:String x:Key="StatusReady">Ready</sys:String>
     <sys:String x:Key="StartMonitoring">Start monitoring</sys:String>
+    <sys:String x:Key="PlaySample">Play sample</sys:String>
     <sys:String x:Key="StartLoopPlayback">Start loop playback</sys:String>
     <sys:String x:Key="Stop">Stop</sys:String>
+    <sys:String x:Key="PlaySampleModeHint">Play sample mode — click a .nam to audition the guitar sample once through it.</sys:String>
+    <sys:String x:Key="PlayingSampleOnce">Playing sample once through {0}…</sys:String>
+    <sys:String x:Key="ModeOneshot"> · play once</sys:String>
+    <sys:String x:Key="NeedSampleForPlay">Record a guitar sample before using Play sample.</sys:String>
+    <sys:String x:Key="StopRecordingBeforePlaySample">Stop recording before Play sample mode.</sys:String>
+    <sys:String x:Key="OneshotNeedsModel">Load or click a .nam profile to play the sample through it.</sys:String>
     <sys:String x:Key="NoModelLoaded">No model loaded</sys:String>
     <sys:String x:Key="Browse">Browse…</sys:String>
     <sys:String x:Key="NamProfiles">.NAM PROFILES</sys:String>
