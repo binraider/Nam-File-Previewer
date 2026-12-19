@@ -90,6 +90,7 @@
     <sys:String x:Key="SampleEditor">EDITOR DE AMOSTRA</sys:String>
     <sys:String x:Key="PlayWhole">Tocar tudo</sys:String>
     <sys:String x:Key="PlaySelection">Tocar seleção</sys:String>
+    <sys:String x:Key="LoopSelection">Loop da seleção</sys:String>
     <sys:String x:Key="TrimToSelection">Recortar à seleção</sys:String>
     <sys:String x:Key="Close">Fechar</sys:String>
     <sys:String x:Key="EditorHint">Arraste os marcadores latão (início) / ciano (fim). A reprodução usa as saídas ASIO ou WASAPI da janela principal. Recortar atualiza a memória + last-guitar-sample.wav.</sys:String>

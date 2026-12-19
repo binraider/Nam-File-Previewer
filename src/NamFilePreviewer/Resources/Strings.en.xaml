@@ -90,6 +90,7 @@
     <sys:String x:Key="SampleEditor">SAMPLE EDITOR</sys:String>
     <sys:String x:Key="PlayWhole">Play whole</sys:String>
     <sys:String x:Key="PlaySelection">Play selection</sys:String>
+    <sys:String x:Key="LoopSelection">Loop selection</sys:String>
     <sys:String x:Key="TrimToSelection">Trim to selection</sys:String>
     <sys:String x:Key="Close">Close</sys:String>
     <sys:String x:Key="EditorHint">Drag brass (start) / cyan (end) markers. Play uses the main window’s selected ASIO or WASAPI outputs. Trim updates memory + last-guitar-sample.wav.</sys:String>

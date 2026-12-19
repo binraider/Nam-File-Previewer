@@ -37,6 +37,9 @@
                     <Button Click="PlaySelection_Click" Margin="0,0,10,0">
                         <TextBlock Text="{DynamicResource PlaySelection}" Foreground="#041E3A" FontWeight="SemiBold"/>
                     </Button>
+                    <Button Click="LoopSelection_Click" Margin="0,0,10,0">
+                        <TextBlock Text="{DynamicResource LoopSelection}" Foreground="#041E3A" FontWeight="SemiBold"/>
+                    </Button>
                     <Button Style="{StaticResource GhostButton}" Click="StopPlay_Click" Margin="0,0,10,0">
                         <TextBlock Text="{DynamicResource Stop}" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
                     </Button>

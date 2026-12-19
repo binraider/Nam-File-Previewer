@@ -75,6 +75,18 @@ public partial class SampleEditorWindow : Window
         }
     }
 
+    private void LoopSelection_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _player.Play(_sample.Samples, _sample.SampleRate, _startIndex, _endIndex, loop: true);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Loc.Get("PlaybackFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void Trim_Click(object sender, RoutedEventArgs e)
     {
         var minSamples = Math.Max(1, (int)(_sample.SampleRate * MinSelectionSeconds));
@@ -144,6 +156,9 @@ public partial class SampleEditorWindow : Window
             _startIndex = Math.Clamp(idx, 0, Math.Max(0, _endIndex - minSamples));
         else if (_drag == DragTarget.End)
             _endIndex = Math.Clamp(idx, Math.Min(_sample.Length, _startIndex + minSamples), _sample.Length);
+
+        if (_player.IsLooping)
+            _player.UpdateLoopRange(_startIndex, _endIndex);
 
         UpdateMarkerLabel();
         RedrawWaveform();

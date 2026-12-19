@@ -14,13 +14,15 @@ public sealed record ClipPlaybackRoute(
     int AsioOutputRight,
     string? WasapiRenderId);
 
-/// <summary>One-shot playback of a mono float clip through the selected ASIO or WASAPI output.</summary>
+/// <summary>One-shot or looping playback of a mono float clip through the selected ASIO or WASAPI output.</summary>
 public sealed class FloatClipPlayer : IDisposable
 {
     private readonly ClipPlaybackRoute _route;
     private readonly object _gate = new();
     private WasapiOut? _wasapi;
     private AsioDevice? _asio;
+    private RangeSampleProvider? _provider;
+    private bool _looping;
 
     public FloatClipPlayer(ClipPlaybackRoute route)
     {
@@ -36,7 +38,16 @@ public sealed class FloatClipPlayer : IDisposable
         }
     }
 
-    public void Play(float[] samples, int sampleRate, int startIndex, int endIndexExclusive)
+    public bool IsLooping
+    {
+        get
+        {
+            lock (_gate)
+                return _looping && (_wasapi is not null || _asio is not null);
+        }
+    }
+
+    public void Play(float[] samples, int sampleRate, int startIndex, int endIndexExclusive, bool loop = false)
     {
         ArgumentNullException.ThrowIfNull(samples);
         if (sampleRate <= 0)
@@ -49,15 +60,34 @@ public sealed class FloatClipPlayer : IDisposable
 
         Stop();
 
-        var mono = new RangeSampleProvider(samples, sampleRate, startIndex, endIndexExclusive);
+        var mono = new RangeSampleProvider(samples, sampleRate, startIndex, endIndexExclusive, loop);
+        lock (_gate)
+        {
+            _provider = mono;
+            _looping = loop;
+        }
 
         if (_route.UseAsio)
-            StartAsio(mono);
+            StartAsio(mono, loop);
         else
             StartWasapi(mono);
     }
 
-    private void StartAsio(ISampleProvider mono)
+    /// <summary>
+    /// While looping, retarget the selection and seek to the new start.
+    /// No-op when not in loop playback.
+    /// </summary>
+    public void UpdateLoopRange(int startIndex, int endIndexExclusive)
+    {
+        lock (_gate)
+        {
+            if (!_looping || _provider is null)
+                return;
+            _provider.RestartRange(startIndex, endIndexExclusive);
+        }
+    }
+
+    private void StartAsio(ISampleProvider mono, bool loop)
     {
         if (string.IsNullOrWhiteSpace(_route.AsioDriverName))
             throw new InvalidOperationException("Select an ASIO driver in the main window.");
@@ -90,7 +120,7 @@ public sealed class FloatClipPlayer : IDisposable
             {
                 Source = wave,
                 OutputChannels = outputs,
-                AutoStopOnEndOfStream = true
+                AutoStopOnEndOfStream = !loop
             });
             device.Stopped += OnAsioStopped;
             device.Start();
@@ -133,6 +163,8 @@ public sealed class FloatClipPlayer : IDisposable
         {
             device = _asio;
             _asio = null;
+            _provider = null;
+            _looping = false;
         }
 
         if (device is null)
@@ -149,6 +181,8 @@ public sealed class FloatClipPlayer : IDisposable
             if (!ReferenceEquals(_wasapi, output))
                 return;
             _wasapi = null;
+            _provider = null;
+            _looping = false;
         }
 
         try { output.Dispose(); } catch { /* ignore */ }
@@ -164,6 +198,8 @@ public sealed class FloatClipPlayer : IDisposable
             asio = _asio;
             _wasapi = null;
             _asio = null;
+            _provider = null;
+            _looping = false;
         }
 
         if (wasapi is not null)
@@ -190,12 +226,17 @@ public sealed class FloatClipPlayer : IDisposable
     private sealed class RangeSampleProvider : ISampleProvider
     {
         private readonly float[] _samples;
-        private readonly int _end;
+        private readonly bool _loop;
+        private readonly object _rangeGate = new();
+        private int _start;
+        private int _end;
         private int _pos;
 
-        public RangeSampleProvider(float[] samples, int sampleRate, int start, int endExclusive)
+        public RangeSampleProvider(float[] samples, int sampleRate, int start, int endExclusive, bool loop)
         {
             _samples = samples;
+            _loop = loop;
+            _start = start;
             _pos = start;
             _end = endExclusive;
             WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 1);
@@ -203,16 +244,58 @@ public sealed class FloatClipPlayer : IDisposable
 
         public WaveFormat WaveFormat { get; }
 
+        public void RestartRange(int start, int endExclusive)
+        {
+            start = Math.Clamp(start, 0, _samples.Length);
+            endExclusive = Math.Clamp(endExclusive, start, _samples.Length);
+            if (endExclusive - start < 1)
+                return;
+
+            lock (_rangeGate)
+            {
+                _start = start;
+                _end = endExclusive;
+                _pos = start;
+            }
+        }
+
         public int Read(Span<float> buffer)
         {
-            var available = _end - _pos;
-            if (available <= 0)
-                return 0;
+            lock (_rangeGate)
+            {
+                if (_end <= _start)
+                    return 0;
 
-            var toCopy = Math.Min(buffer.Length, available);
-            _samples.AsSpan(_pos, toCopy).CopyTo(buffer);
-            _pos += toCopy;
-            return toCopy;
+                if (!_loop)
+                {
+                    var available = _end - _pos;
+                    if (available <= 0)
+                        return 0;
+
+                    var toCopy = Math.Min(buffer.Length, available);
+                    _samples.AsSpan(_pos, toCopy).CopyTo(buffer);
+                    _pos += toCopy;
+                    return toCopy;
+                }
+
+                var written = 0;
+                while (written < buffer.Length)
+                {
+                    if (_pos >= _end)
+                        _pos = _start;
+
+                    var available = _end - _pos;
+                    if (available <= 0)
+                        break;
+
+                    var toCopy = Math.Min(buffer.Length - written, available);
+                    _samples.AsSpan(_pos, toCopy).CopyTo(buffer.Slice(written, toCopy));
+                    _pos += toCopy;
+                    written += toCopy;
+                }
+
+                return written;
+            }
         }
     }
 
