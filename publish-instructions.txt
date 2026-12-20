@@ -2,3 +2,6 @@ bash:
 
 cd E:/Development/NamFile-Previewer/Nam-File-Previewer
 dotnet publish src/NamFilePreviewer/NamFilePreviewer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:PublishReadyToRun=true -o publish/win-x64
+
+
+.\build-msi.ps1 -Version 1.0.1

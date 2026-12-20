@@ -4,6 +4,7 @@
         Title="{DynamicResource AppTitle}"
         Height="1120" Width="1280"
         MinHeight="980" MinWidth="1040"
+        Icon="pack://application:,,,/Assets/Icons/AppIcon.ico"
         Background="{StaticResource BgBrush}"
         Foreground="{StaticResource InkBrush}"
         FontFamily="{StaticResource UiFont}"

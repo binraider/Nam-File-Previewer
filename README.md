@@ -85,13 +85,14 @@ Reuse an existing `publish\win-x64` folder (skip publish):
 
 | What | Detail |
 | --- | --- |
-| Output | `publish\msi\NamFilePreviewer-<version>-win-x64.msi` (~48 MB compressed) |
+| Output | `publish\msi\NamFilePreviewer-<version>-win-x64.msi` only (~48 MB) |
+| UI | WiX **WixUI_Minimal** — welcome/license → progress → finish |
 | Install location | `Program Files\NAM File Previewer\` |
 | Start Menu | **NAM File Previewer** |
 | Uninstall | Settings → Apps → **NAM File Previewer**, or `msiexec /x <msi>` |
 | Upgrade | Keep the same `UpgradeCode` in `installer\Package.wxs`; bump `-Version` (e.g. `1.0.1`) and rebuild — the new MSI removes the prior install |
 
-Installer sources live under `installer\` (`NamFilePreviewer.Installer.wixproj`, `Package.wxs`).
+Installer sources live under `installer\` (`NamFilePreviewer.Installer.wixproj`, `Package.wxs`, `License.rtf`).
 
 ### What they still need on the machine
 

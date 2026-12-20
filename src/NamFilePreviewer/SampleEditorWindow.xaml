@@ -6,6 +6,7 @@
         MinWidth="720" MinHeight="360"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
+        Icon="pack://application:,,,/Assets/Icons/AppIcon.ico"
         Background="{StaticResource BgBrush}"
         Foreground="{StaticResource InkBrush}"
         FontFamily="{StaticResource UiFont}"

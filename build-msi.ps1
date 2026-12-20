@@ -58,32 +58,50 @@ if (-not (Test-Path $exe)) {
     throw "Publish output missing NamFilePreviewer.exe at $publishDir"
 }
 
-Write-Host "==> Building MSI (WiX)..."
+Write-Host "==> Building MSI (WiX + WixUI_Minimal)..."
+# Clean WiX intermediates so version bumps don't look for a stale/mismatched .msi name.
+$installerDir = Split-Path $installerProj -Parent
+@(
+    (Join-Path $installerDir "obj"),
+    (Join-Path $installerDir "bin"),
+    $msiOutDir
+) | ForEach-Object {
+    if (Test-Path $_) { Remove-Item -Recurse -Force $_ }
+}
 New-Item -ItemType Directory -Path $msiOutDir -Force | Out-Null
 
 # Trailing slash required for WiX bind path / Files harvest.
 $publishDirSlash = $publishDir.TrimEnd('\') + '\'
 
+# WiX always emits NamFilePreviewer.msi (fixed OutputName); we rename after.
 dotnet build $installerProj `
     -c $Configuration `
     -p:PublishDir=$publishDirSlash `
     -p:InstallerVersion=$Version `
-    -p:OutputPath=$msiOutDir\
+    -p:OutputPath=$msiOutDir\ `
+    --no-incremental
 if ($LASTEXITCODE -ne 0) { throw "WiX build failed ($LASTEXITCODE)" }
 
-$msi = Get-ChildItem $msiOutDir -Filter "*.msi" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $msi) {
-    throw "No .msi produced under $msiOutDir"
+$versionedName = "NamFilePreviewer-{0}-win-x64.msi" -f $Version
+$versioned = Join-Path $msiOutDir $versionedName
+$builtMsi = Join-Path $msiOutDir "NamFilePreviewer.msi"
+if (-not (Test-Path $builtMsi)) {
+    $fallback = Get-ChildItem $msiOutDir -Filter "*.msi" -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if (-not $fallback) { throw "No .msi produced under $msiOutDir" }
+    $builtMsi = $fallback.FullName
 }
 
-$versioned = Join-Path $msiOutDir ("NamFilePreviewer-{0}-win-x64.msi" -f $Version)
-if ($msi.FullName -ne $versioned) {
-    Copy-Item -Force $msi.FullName $versioned
+Move-Item -Force $builtMsi $versioned
+Get-ChildItem $msiOutDir -File | Where-Object { $_.Name -ne $versionedName } | Remove-Item -Force
+
+if (-not (Test-Path $versioned)) {
+    throw "Expected MSI missing: $versioned"
 }
 
 Write-Host ""
 Write-Host "MSI ready:"
-Write-Host "  $($msi.FullName)"
 Write-Host "  $versioned"
 Write-Host ""
 Write-Host "Install:   msiexec /i `"$versioned`""
