@@ -8,6 +8,7 @@ using NAudio.Nam;
 using NamFilePreviewer.Audio;
 using NamFilePreviewer.Localization;
 using NamFilePreviewer.Models;
+using NamFilePreviewer.Themes;
 
 namespace NamFilePreviewer;
 
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
     /// <summary>Coalesce audio-thread loop-pass events onto one UI advance.</summary>
     private int _loopPassPending;
     private bool _languageComboReady;
+    private bool _themeComboReady;
 
     public MainWindow()
     {
@@ -59,6 +61,7 @@ public partial class MainWindow : Window
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         PopulateLanguageCombo();
+        PopulateThemeCombo();
         var deviceHint = _audioSettings.RefreshDevices();
         UpdateCycleIntervalLabel();
         TryLoadPersistedSample();
@@ -82,6 +85,18 @@ public partial class MainWindow : Window
         _languageComboReady = true;
     }
 
+    private void PopulateThemeCombo()
+    {
+        ThemeCombo.ItemsSource = Theme.Skins
+            .Select(s => new ThemeChoice(s.Id, s.Display))
+            .ToList();
+        ThemeCombo.SelectedItem = ThemeCombo.Items
+            .Cast<ThemeChoice>()
+            .FirstOrDefault(c => c.Id == Theme.Current)
+            ?? ThemeCombo.Items[0];
+        _themeComboReady = true;
+    }
+
     private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_languageComboReady || LanguageCombo.SelectedItem is not LanguageChoice choice)
@@ -89,6 +104,15 @@ public partial class MainWindow : Window
         if (choice.Code == Loc.Current)
             return;
         Loc.Apply(choice.Code);
+    }
+
+    private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_themeComboReady || ThemeCombo.SelectedItem is not ThemeChoice choice)
+            return;
+        if (choice.Id == Theme.Current)
+            return;
+        Theme.Apply(choice.Id);
     }
 
     private void AudioPanelButton_Click(object sender, RoutedEventArgs e)
@@ -109,6 +133,11 @@ public partial class MainWindow : Window
     }
 
     private sealed record LanguageChoice(string Code, string Display)
+    {
+        public override string ToString() => Display;
+    }
+
+    private sealed record ThemeChoice(string Id, string Display)
     {
         public override string ToString() => Display;
     }

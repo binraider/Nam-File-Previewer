@@ -5,24 +5,24 @@
         Height="1120" Width="1280"
         MinHeight="980" MinWidth="1040"
         Icon="pack://application:,,,/Assets/Icons/AppIcon.ico"
-        Background="{StaticResource BgBrush}"
-        Foreground="{StaticResource InkBrush}"
-        FontFamily="{StaticResource UiFont}"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource InkBrush}"
+        FontFamily="{DynamicResource UiFont}"
         Loaded="Window_Loaded"
         Closed="Window_Closed">
 
     <DockPanel Margin="16">
-        <!-- Header: UltraRig-style spaced display wordmark + status -->
+        <!-- Header: spaced display wordmark + status -->
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
             <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="NAM" Style="{StaticResource DisplayTitle}" Foreground="{StaticResource AccentBrush}"/>
+                    <TextBlock Text="NAM" Style="{StaticResource DisplayTitle}" Foreground="{DynamicResource AccentBrush}"/>
                     <TextBlock Text=" FILE" Style="{StaticResource DisplayTitle}"/>
-                    <TextBlock Text=" PREVIEWER" Style="{StaticResource DisplayTitle}" Foreground="{StaticResource RigBrush}"/>
+                    <TextBlock Text=" PREVIEWER" Style="{StaticResource DisplayTitle}" Foreground="{DynamicResource RigBrush}"/>
                 </StackPanel>
-                <Border Height="3" Width="110" HorizontalAlignment="Left" Background="{StaticResource AccentBrush}" Margin="0,4,0,0"/>
+                <Border Height="3" Width="110" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" Margin="0,4,0,0"/>
             </StackPanel>
-            <Border Background="{StaticResource SurfaceBrush}" Padding="12,7" VerticalAlignment="Center">
+            <Border Background="{DynamicResource SurfaceBrush}" Padding="12,7" VerticalAlignment="Center">
                 <TextBlock x:Name="StatusText"
                            Text="{DynamicResource StatusReady}"
                            Style="{StaticResource StatusText}"/>
@@ -31,27 +31,27 @@
 
         <!-- Transport bar -->
         <Border DockPanel.Dock="Bottom" Padding="0,8,0,0"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,2,0,0">
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,2,0,0">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
                     <Button x:Name="StartButton" Click="StartButton_Click">
-                        <TextBlock x:Name="StartButtonLabel" Text="{DynamicResource StartMonitoring}" Foreground="#041E3A" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="StartButtonLabel" Text="{DynamicResource StartMonitoring}" Foreground="{DynamicResource AccentInkBrush}" FontWeight="SemiBold"/>
                     </Button>
                     <Button x:Name="PlaySampleButton" Click="PlaySampleButton_Click" IsEnabled="False">
-                        <TextBlock x:Name="PlaySampleButtonLabel" Text="{DynamicResource PlaySample}" Foreground="#041E3A" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="PlaySampleButtonLabel" Text="{DynamicResource PlaySample}" Foreground="{DynamicResource AccentInkBrush}" FontWeight="SemiBold"/>
                     </Button>
                     <Button x:Name="LoopButton" Click="LoopButton_Click"
                             Style="{StaticResource GhostButton}" IsEnabled="False">
-                        <TextBlock x:Name="LoopButtonLabel" Text="{DynamicResource StartLoopPlayback}" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="LoopButtonLabel" Text="{DynamicResource StartLoopPlayback}" Foreground="{DynamicResource InkBrush}" FontWeight="SemiBold"/>
                     </Button>
                     <Button x:Name="StopButton" Click="StopButton_Click"
                             Style="{StaticResource GhostButton}" IsEnabled="False">
-                        <TextBlock x:Name="StopButtonLabel" Text="{DynamicResource Stop}" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="StopButtonLabel" Text="{DynamicResource Stop}" Foreground="{DynamicResource InkBrush}" FontWeight="SemiBold"/>
                     </Button>
                 </StackPanel>
                 <TextBlock x:Name="ActiveModelText" Text="{DynamicResource NoModelLoaded}"
                            VerticalAlignment="Center" Margin="16,0,0,0"
-                           Foreground="{StaticResource MutedBrush}"
+                           Foreground="{DynamicResource MutedBrush}"
                            TextWrapping="Wrap"/>
             </DockPanel>
         </Border>
@@ -64,11 +64,11 @@
             </Grid.ColumnDefinitions>
 
             <!-- Profile list -->
-            <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" Padding="11">
+            <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" Padding="11">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <Button DockPanel.Dock="Right" Click="BrowseFolder_Click">
-                            <TextBlock x:Name="BrowseButtonLabel" Text="{DynamicResource Browse}" Foreground="#041E3A" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="BrowseButtonLabel" Text="{DynamicResource Browse}" Foreground="{DynamicResource AccentInkBrush}" FontWeight="SemiBold"/>
                         </Button>
                         <TextBox x:Name="FolderPathBox" IsReadOnly="True"
                                  VerticalContentAlignment="Center"
@@ -91,7 +91,7 @@
                                 <TextBlock Text="{Binding DisplayName}"
                                            TextWrapping="Wrap"
                                            ToolTip="{Binding FullPath}"
-                                           Foreground="{StaticResource InkBrush}"/>
+                                           Foreground="{DynamicResource InkBrush}"/>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
@@ -99,7 +99,7 @@
             </Border>
 
             <!-- Settings panel -->
-            <Border Grid.Column="2" Background="{StaticResource SurfaceBrush}" Padding="12,10">
+            <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" Padding="12,10">
                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled"
                               Padding="0,0,2,0">
@@ -135,7 +135,7 @@
                                     Click="AudioPanelButton_Click">
                                 <TextBlock x:Name="AudioPanelButtonLabel"
                                            Text="{DynamicResource AudioPanelButton}"
-                                           Foreground="{StaticResource InkBrush}"
+                                           Foreground="{DynamicResource InkBrush}"
                                            FontWeight="SemiBold"
                                            VerticalAlignment="Center"/>
                             </Button>
@@ -155,22 +155,22 @@
                         <TextBlock x:Name="LoudnessHintText" Style="{StaticResource HintText}"
                                    Text="{DynamicResource LoudnessHint}"/>
 
-                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,8,0,8"/>
+                        <Border Height="2" Background="{DynamicResource BorderBrush}" Margin="0,8,0,8"/>
 
                         <TextBlock x:Name="GuitarSampleLabel" Text="{DynamicResource GuitarSample}" Style="{StaticResource SectionLabel}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                             <Button x:Name="RecordButton" Click="RecordButton_Click">
-                                <TextBlock x:Name="RecordButtonLabel" Text="{DynamicResource RecordSample}" Foreground="#041E3A" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="RecordButtonLabel" Text="{DynamicResource RecordSample}" Foreground="{DynamicResource AccentInkBrush}" FontWeight="SemiBold"/>
                             </Button>
                             <Button x:Name="StopRecordButton"
                                     Style="{StaticResource GhostButton}"
                                     Click="StopRecordButton_Click" IsEnabled="False">
-                                <TextBlock x:Name="StopRecordButtonLabel" Text="{DynamicResource StopRecord}" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="StopRecordButtonLabel" Text="{DynamicResource StopRecord}" Foreground="{DynamicResource InkBrush}" FontWeight="SemiBold"/>
                             </Button>
                             <Button x:Name="EditSampleButton"
                                     Style="{StaticResource GhostButton}"
                                     Click="EditSampleButton_Click" IsEnabled="False">
-                                <TextBlock x:Name="EditSampleButtonLabel" Text="{DynamicResource EditSample}" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="EditSampleButtonLabel" Text="{DynamicResource EditSample}" Foreground="{DynamicResource InkBrush}" FontWeight="SemiBold"/>
                             </Button>
                         </StackPanel>
                         <CheckBox x:Name="TrimSilenceCheck"
@@ -180,25 +180,25 @@
                         <TextBlock x:Name="SampleStatusText"
                                    Style="{StaticResource HintText}" Margin="0,0,0,4"/>
 
-                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,6,0,8"/>
+                        <Border Height="2" Background="{DynamicResource BorderBrush}" Margin="0,6,0,8"/>
 
                         <TextBlock x:Name="BackingTrackLabel" Text="{DynamicResource BackingTrack}" Style="{StaticResource SectionLabel}"/>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                             <Button x:Name="SelectMp3Button" Click="SelectMp3Button_Click">
-                                <TextBlock x:Name="SelectMp3ButtonLabel" Text="{DynamicResource SelectMp3}" Foreground="#041E3A" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="SelectMp3ButtonLabel" Text="{DynamicResource SelectMp3}" Foreground="{DynamicResource AccentInkBrush}" FontWeight="SemiBold"/>
                             </Button>
                             <Button x:Name="PlayMp3Button" Click="PlayMp3Button_Click" IsEnabled="False">
-                                <TextBlock x:Name="PlayMp3ButtonLabel" Text="{DynamicResource PlayMp3}" Foreground="#041E3A" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="PlayMp3ButtonLabel" Text="{DynamicResource PlayMp3}" Foreground="{DynamicResource AccentInkBrush}" FontWeight="SemiBold"/>
                             </Button>
                             <Button x:Name="PauseMp3Button"
                                     Style="{StaticResource GhostButton}"
                                     Click="PauseMp3Button_Click" IsEnabled="False">
-                                <TextBlock x:Name="PauseMp3ButtonLabel" Text="{DynamicResource PauseMp3}" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="PauseMp3ButtonLabel" Text="{DynamicResource PauseMp3}" Foreground="{DynamicResource InkBrush}" FontWeight="SemiBold"/>
                             </Button>
                             <Button x:Name="StopMp3Button"
                                     Style="{StaticResource GhostButton}"
                                     Click="StopMp3Button_Click" IsEnabled="False">
-                                <TextBlock x:Name="StopMp3ButtonLabel" Text="{DynamicResource Stop}" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="StopMp3ButtonLabel" Text="{DynamicResource Stop}" Foreground="{DynamicResource InkBrush}" FontWeight="SemiBold"/>
                             </Button>
                         </StackPanel>
                         <TextBlock x:Name="Mp3FileNameText"
@@ -208,12 +208,12 @@
                         <DockPanel Margin="0,0,0,2">
                             <TextBlock DockPanel.Dock="Right" x:Name="Mp3VolumeLabel"
                                        Text="70%" Width="42" TextAlignment="Right"
-                                       Foreground="{StaticResource AccentBrush}"
-                                       FontFamily="{StaticResource UiFontSemi}"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       FontFamily="{DynamicResource UiFontSemi}"
                                        VerticalAlignment="Center"/>
                             <TextBlock x:Name="Mp3VolumeCaption" Text="{DynamicResource Mp3Volume}"
-                                       Foreground="{StaticResource MutedBrush}"
-                                       FontSize="12"
+                                       Foreground="{DynamicResource MutedBrush}"
+                                       FontSize="{DynamicResource HintFontSize}"
                                        VerticalAlignment="Center"/>
                         </DockPanel>
                         <Slider x:Name="Mp3VolumeSlider"
@@ -224,24 +224,24 @@
                         <TextBlock x:Name="Mp3HintText" Style="{StaticResource HintText}"
                                    Text="{DynamicResource Mp3Hint}" Margin="0,0,0,4"/>
 
-                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,6,0,8"/>
+                        <Border Height="2" Background="{DynamicResource BorderBrush}" Margin="0,6,0,8"/>
 
                         <TextBlock x:Name="AutoCycleLabel" Text="{DynamicResource AutoCycle}" Style="{StaticResource SectionLabel}"/>
                         <Button x:Name="CycleButton"
                                 HorizontalAlignment="Left" Margin="0,0,0,6"
                                 Click="CycleButton_Click">
                             <TextBlock x:Name="CycleButtonLabel" Text="{DynamicResource StartCycling}"
-                                       Foreground="#041E3A" FontWeight="SemiBold"/>
+                                       Foreground="{DynamicResource AccentInkBrush}" FontWeight="SemiBold"/>
                         </Button>
                         <DockPanel Margin="0,0,0,2">
                             <TextBlock DockPanel.Dock="Right" x:Name="CycleIntervalLabel"
                                        Text="10 s" Width="38" TextAlignment="Right"
-                                       Foreground="{StaticResource AccentBrush}"
-                                       FontFamily="{StaticResource UiFontSemi}"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       FontFamily="{DynamicResource UiFontSemi}"
                                        VerticalAlignment="Center"/>
                             <TextBlock x:Name="SecondsPerProfileLabel" Text="{DynamicResource SecondsPerProfile}"
-                                       Foreground="{StaticResource MutedBrush}"
-                                       FontSize="12"
+                                       Foreground="{DynamicResource MutedBrush}"
+                                       FontSize="{DynamicResource HintFontSize}"
                                        VerticalAlignment="Center"/>
                         </DockPanel>
                         <Slider x:Name="CycleIntervalSlider"
@@ -252,6 +252,14 @@
 
                         <TextBlock x:Name="CycleHintText" Style="{StaticResource HintText}"
                                    Text="{DynamicResource CycleHint}"/>
+
+                        <Border Height="2" Background="{DynamicResource BorderBrush}" Margin="0,8,0,8"/>
+
+                        <TextBlock x:Name="ThemeSectionLabel" Text="{DynamicResource Theme}" Style="{StaticResource SectionLabel}"/>
+                        <ComboBox x:Name="ThemeCombo"
+                                  DisplayMemberPath="Display"
+                                  Margin="0,0,0,4"
+                                  SelectionChanged="ThemeCombo_SelectionChanged"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

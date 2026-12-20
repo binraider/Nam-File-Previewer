@@ -58,6 +58,7 @@
     <sys:String x:Key="SecondsPerProfile">Segundos por perfil</sys:String>
     <sys:String x:Key="CycleHint">Prefiere AudioBox ASIO. En vivo usa Segundos por perfil; con bucle, cada .nam suena una pasada completa y avanza.</sys:String>
     <sys:String x:Key="Language">IDIOMA</sys:String>
+    <sys:String x:Key="Theme">TEMA</sys:String>
     <sys:String x:Key="StartupHint">Elige una carpeta de .nam, selecciona AudioBox ASIO y pulsa Iniciar.</sys:String>
     <sys:String x:Key="NoAsioDrivers">No hay controladores ASIO — WASAPI seleccionado.</sys:String>
     <sys:String x:Key="CouldNotQueryAsio">No se pudieron consultar canales ASIO: {0}</sys:String>

@@ -8,9 +8,9 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Icon="pack://application:,,,/Assets/Icons/AppIcon.ico"
-        Background="{StaticResource BgBrush}"
-        Foreground="{StaticResource InkBrush}"
-        FontFamily="{StaticResource UiFont}"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource InkBrush}"
+        FontFamily="{DynamicResource UiFont}"
         ShowInTaskbar="False"
         Closing="Window_Closing">
     <DockPanel Margin="20">
@@ -24,7 +24,7 @@
                     HorizontalAlignment="Right"
                     Click="Close_Click">
                 <TextBlock Text="{DynamicResource Close}"
-                           Foreground="{StaticResource InkBrush}"
+                           Foreground="{DynamicResource InkBrush}"
                            FontWeight="SemiBold"/>
             </Button>
         </DockPanel>
@@ -48,13 +48,13 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="{DynamicResource InputCh}" Foreground="{StaticResource MutedBrush}"
-                               FontSize="12" Margin="0,0,0,3"/>
+                    <TextBlock Text="{DynamicResource InputCh}" Foreground="{DynamicResource MutedBrush}"
+                               FontSize="{DynamicResource HintFontSize}" Margin="0,0,0,3"/>
                     <ComboBox x:Name="InputChannelCombo" Margin="0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="2">
-                    <TextBlock Text="{DynamicResource OutputLR}" Foreground="{StaticResource MutedBrush}"
-                               FontSize="12" Margin="0,0,0,3"/>
+                    <TextBlock Text="{DynamicResource OutputLR}" Foreground="{DynamicResource MutedBrush}"
+                               FontSize="{DynamicResource HintFontSize}" Margin="0,0,0,3"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>

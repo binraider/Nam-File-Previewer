@@ -58,6 +58,7 @@
     <sys:String x:Key="SecondsPerProfile">Seconds per profile</sys:String>
     <sys:String x:Key="CycleHint">Prefer AudioBox ASIO. Live cycling uses Seconds per profile; with loop playback on, each .nam gets one full sample pass then advances.</sys:String>
     <sys:String x:Key="Language">LANGUAGE</sys:String>
+    <sys:String x:Key="Theme">THEME</sys:String>
     <sys:String x:Key="StartupHint">Pick a folder of .nam files, choose AudioBox ASIO, then Start.</sys:String>
     <sys:String x:Key="NoAsioDrivers">No ASIO drivers found — WASAPI selected.</sys:String>
     <sys:String x:Key="CouldNotQueryAsio">Could not query ASIO channels: {0}</sys:String>

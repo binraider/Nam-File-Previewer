@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using NamFilePreviewer.Localization;
+using NamFilePreviewer.Themes;
 
 namespace NamFilePreviewer;
 
@@ -18,8 +19,9 @@ public partial class App : Application
             }
         }
 
-        base.OnStartup(e);
+        // Apply before StartupUri creates MainWindow so first paint matches prefs.
         Loc.InitializeFromSavedPreference();
+        Theme.InitializeFromSavedPreference();
+        base.OnStartup(e);
     }
 }
-

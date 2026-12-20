@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using NamFilePreviewer.Audio;
 using NamFilePreviewer.Localization;
+using NamFilePreviewer.Themes;
 
 namespace NamFilePreviewer;
 
@@ -33,6 +34,7 @@ public partial class SampleEditorWindow : Window
         _startIndex = 0;
         _endIndex = sample.Length;
         InitializeComponent();
+        Theme.ThemeChanged += OnThemeChanged;
         Loaded += (_, _) =>
         {
             UpdateInfo();
@@ -41,7 +43,18 @@ public partial class SampleEditorWindow : Window
         };
     }
 
-    private void Window_Closed(object? sender, EventArgs e) => _player.Dispose();
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        if (!IsLoaded)
+            return;
+        Dispatcher.BeginInvoke(RedrawWaveform);
+    }
+
+    private void Window_Closed(object? sender, EventArgs e)
+    {
+        Theme.ThemeChanged -= OnThemeChanged;
+        _player.Dispose();
+    }
 
     private void Close_Click(object sender, RoutedEventArgs e)
     {
@@ -245,7 +258,7 @@ public partial class SampleEditorWindow : Window
         {
             Width = Math.Max(1, x1 - x0),
             Height = height,
-            Fill = new SolidColorBrush(Color.FromArgb(40, 227, 184, 98)),
+            Fill = (Brush)FindResource("WaveSelectionBrush"),
             IsHitTestVisible = false
         };
         Canvas.SetLeft(shade, x0);
@@ -260,7 +273,7 @@ public partial class SampleEditorWindow : Window
             X2 = width,
             Y1 = mid,
             Y2 = mid,
-            Stroke = new SolidColorBrush(Color.FromArgb(60, 99, 224, 245)),
+            Stroke = (Brush)FindResource("WaveCenterLineBrush"),
             StrokeThickness = 1
         });
     }
