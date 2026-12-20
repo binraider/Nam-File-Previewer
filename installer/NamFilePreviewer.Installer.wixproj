@@ -1,0 +1,16 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputName>NamFilePreviewer</OutputName>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <!-- MSI ProductVersion — bump this for upgrades (Major.Minor.Build only). -->
+    <InstallerVersion>1.0.0</InstallerVersion>
+    <DefineConstants>ProductVersion=$(InstallerVersion)</DefineConstants>
+    <!-- Default publish folder; override with -p:PublishDir=... -->
+    <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildThisFileDirectory)..\publish\win-x64\</PublishDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <BindPath Include="$(PublishDir)" BindName="PublishDir" />
+  </ItemGroup>
+</Project>

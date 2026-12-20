@@ -58,8 +58,40 @@ Compress-Archive -Path publish\win-x64\* -DestinationPath publish\NamFilePreview
 | Run folder | `E:\Development\NamFile-Previewer\Nam-File-Previewer\publish\win-x64\` |
 | Exe | `…\publish\win-x64\NamFilePreviewer.exe` |
 | Zip (if created) | `…\publish\NamFilePreviewer-win-x64.zip` |
+| MSI installer | `…\publish\msi\NamFilePreviewer-<version>-win-x64.msi` |
 
-Recipients: unzip → run `NamFilePreviewer.exe` on **64-bit Windows 10/11**.
+Recipients: unzip → run `NamFilePreviewer.exe` on **64-bit Windows 10/11**, or install via the MSI (Start Menu shortcut + Add/Remove Programs).
+
+### MSI installer (WiX)
+
+Requires [.NET SDK](https://dotnet.microsoft.com/download) and the **WiX** .NET tool once:
+
+```powershell
+dotnet tool install --global wix --version 5.0.2
+```
+
+Build publish + MSI in one step:
+
+```powershell
+cd "E:\Development\NamFile-Previewer\Nam-File-Previewer"
+.\build-msi.ps1 -Version 1.0.0
+```
+
+Reuse an existing `publish\win-x64` folder (skip publish):
+
+```powershell
+.\build-msi.ps1 -Version 1.0.0 -SkipPublish
+```
+
+| What | Detail |
+| --- | --- |
+| Output | `publish\msi\NamFilePreviewer-<version>-win-x64.msi` (~48 MB compressed) |
+| Install location | `Program Files\NAM File Previewer\` |
+| Start Menu | **NAM File Previewer** |
+| Uninstall | Settings → Apps → **NAM File Previewer**, or `msiexec /x <msi>` |
+| Upgrade | Keep the same `UpgradeCode` in `installer\Package.wxs`; bump `-Version` (e.g. `1.0.1`) and rebuild — the new MSI removes the prior install |
+
+Installer sources live under `installer\` (`NamFilePreviewer.Installer.wixproj`, `Package.wxs`).
 
 ### What they still need on the machine
 

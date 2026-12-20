@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!--
+    UpgradeCode is stable forever — do not change between releases.
+    Bump ProductVersion (InstallerVersion in the .wixproj) to replace prior installs.
+  -->
+  <Package Name="NAM File Previewer"
+           Manufacturer="NAM File Previewer"
+           Version="$(ProductVersion)"
+           UpgradeCode="F9E5271F-DBD4-478C-AD67-8AA4E0C50906"
+           Scope="perMachine"
+           Language="1033"
+           Compressed="yes">
+
+    <SummaryInformation Description="Audition Neural Amp Modeler (.nam) profiles with live monitoring"
+                       Manufacturer="NAM File Previewer" />
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed. Uninstall it before installing this version."
+                  Schedule="afterInstallInitialize" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Property Id="ARPCOMMENTS" Value="Windows desktop app for auditioning Neural Amp Modeler (.nam) profiles." />
+
+    <Feature Id="ProductFeature" Title="NAM File Previewer" Level="1">
+      <ComponentGroupRef Id="AppComponents" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="NAM File Previewer" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="NAM File Previewer" />
+    </StandardDirectory>
+
+    <!-- Harvest the entire self-contained win-x64 publish folder. -->
+    <ComponentGroup Id="AppComponents" Directory="INSTALLFOLDER">
+      <Files Include="!(bindpath.PublishDir)**" />
+    </ComponentGroup>
+
+    <Component Id="StartMenuShortcut"
+               Directory="ApplicationProgramsFolder"
+               Guid="DBDEE35D-1E3D-450E-B71A-14113A7C6AB8">
+      <Shortcut Id="ApplicationStartMenuShortcut"
+                Name="NAM File Previewer"
+                Description="Audition Neural Amp Modeler (.nam) profiles"
+                Target="[INSTALLFOLDER]NamFilePreviewer.exe"
+                WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFolder Id="RemoveApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\NAM File Previewer"
+                     Name="Installed"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>
