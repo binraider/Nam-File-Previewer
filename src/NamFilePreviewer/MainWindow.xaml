@@ -2,26 +2,26 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource AppTitle}"
-        Height="1220" Width="1280"
-        MinHeight="1100" MinWidth="1040"
+        Height="1120" Width="1280"
+        MinHeight="980" MinWidth="1040"
         Background="{StaticResource BgBrush}"
         Foreground="{StaticResource InkBrush}"
         FontFamily="{StaticResource UiFont}"
         Loaded="Window_Loaded"
         Closed="Window_Closed">
 
-    <DockPanel Margin="20">
+    <DockPanel Margin="16">
         <!-- Header: UltraRig-style spaced display wordmark + status -->
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
-            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,20,0">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,16,0">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="NAM" Style="{StaticResource DisplayTitle}" Foreground="{StaticResource AccentBrush}"/>
                     <TextBlock Text=" FILE" Style="{StaticResource DisplayTitle}"/>
                     <TextBlock Text=" PREVIEWER" Style="{StaticResource DisplayTitle}" Foreground="{StaticResource RigBrush}"/>
                 </StackPanel>
-                <Border Height="3" Width="110" HorizontalAlignment="Left" Background="{StaticResource AccentBrush}" Margin="0,5,0,0"/>
+                <Border Height="3" Width="110" HorizontalAlignment="Left" Background="{StaticResource AccentBrush}" Margin="0,4,0,0"/>
             </StackPanel>
-            <Border Background="{StaticResource SurfaceBrush}" Padding="13,9" VerticalAlignment="Center">
+            <Border Background="{StaticResource SurfaceBrush}" Padding="12,7" VerticalAlignment="Center">
                 <TextBlock x:Name="StatusText"
                            Text="{DynamicResource StatusReady}"
                            Style="{StaticResource StatusText}"/>
@@ -29,7 +29,7 @@
         </DockPanel>
 
         <!-- Transport bar -->
-        <Border DockPanel.Dock="Bottom" Padding="0,12,0,0"
+        <Border DockPanel.Dock="Bottom" Padding="0,8,0,0"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,2,0,0">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
@@ -58,14 +58,14 @@
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" MinWidth="540"/>
-                <ColumnDefinition Width="22"/>
+                <ColumnDefinition Width="16"/>
                 <ColumnDefinition Width="420" MinWidth="400"/>
             </Grid.ColumnDefinitions>
 
             <!-- Profile list -->
-            <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" Padding="13">
+            <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}" Padding="11">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <Button DockPanel.Dock="Right" Click="BrowseFolder_Click">
                             <TextBlock x:Name="BrowseButtonLabel" Text="{DynamicResource Browse}" Foreground="#041E3A" FontWeight="SemiBold"/>
                         </Button>
@@ -98,33 +98,45 @@
             </Border>
 
             <!-- Settings panel -->
-            <Border Grid.Column="2" Background="{StaticResource SurfaceBrush}" Padding="15,13">
+            <Border Grid.Column="2" Background="{StaticResource SurfaceBrush}" Padding="12,10">
                 <ScrollViewer VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled"
-                              Padding="0,0,3,0">
+                              Padding="0,0,2,0">
                     <StackPanel>
                         <TextBlock x:Name="LanguageSectionLabel" Text="{DynamicResource Language}" Style="{StaticResource SectionLabel}"/>
-                        <Grid Margin="0,0,0,10">
+                        <!-- Same row height + cleared style margins so ComboBox and Audio button share one baseline. -->
+                        <Grid Margin="0,0,0,8" VerticalAlignment="Center">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="10"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <ComboBox x:Name="LanguageCombo"
                                       Grid.Column="0"
                                       DisplayMemberPath="Display"
+                                      Margin="0"
+                                      MinHeight="31"
                                       VerticalAlignment="Center"
+                                      VerticalContentAlignment="Center"
                                       SelectionChanged="LanguageCombo_SelectionChanged"/>
                             <Button x:Name="AudioPanelButton"
                                     Grid.Column="2"
                                     Style="{StaticResource GhostButton}"
+                                    Margin="0"
+                                    MinHeight="31"
+                                    Padding="16,6"
                                     HorizontalAlignment="Left"
                                     VerticalAlignment="Center"
+                                    VerticalContentAlignment="Center"
                                     Click="AudioPanelButton_Click">
                                 <TextBlock x:Name="AudioPanelButtonLabel"
                                            Text="{DynamicResource AudioPanelButton}"
                                            Foreground="{StaticResource InkBrush}"
-                                           FontWeight="SemiBold"/>
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"/>
                             </Button>
                         </Grid>
 
@@ -142,10 +154,10 @@
                         <TextBlock x:Name="LoudnessHintText" Style="{StaticResource HintText}"
                                    Text="{DynamicResource LoudnessHint}"/>
 
-                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,12,0,10"/>
+                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,8,0,8"/>
 
                         <TextBlock x:Name="GuitarSampleLabel" Text="{DynamicResource GuitarSample}" Style="{StaticResource SectionLabel}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                             <Button x:Name="RecordButton" Click="RecordButton_Click">
                                 <TextBlock x:Name="RecordButtonLabel" Text="{DynamicResource RecordSample}" Foreground="#041E3A" FontWeight="SemiBold"/>
                             </Button>
@@ -163,14 +175,14 @@
                         <CheckBox x:Name="TrimSilenceCheck"
                                   Content="{DynamicResource TrimSilence}"
                                   IsChecked="True"
-                                  Margin="0,0,0,3"/>
+                                  Margin="0,0,0,2"/>
                         <TextBlock x:Name="SampleStatusText"
-                                   Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+                                   Style="{StaticResource HintText}" Margin="0,0,0,4"/>
 
-                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,8,0,10"/>
+                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,6,0,8"/>
 
                         <TextBlock x:Name="BackingTrackLabel" Text="{DynamicResource BackingTrack}" Style="{StaticResource SectionLabel}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                             <Button x:Name="SelectMp3Button" Click="SelectMp3Button_Click">
                                 <TextBlock x:Name="SelectMp3ButtonLabel" Text="{DynamicResource SelectMp3}" Foreground="#041E3A" FontWeight="SemiBold"/>
                             </Button>
@@ -189,10 +201,10 @@
                             </Button>
                         </StackPanel>
                         <TextBlock x:Name="Mp3FileNameText"
-                                   Style="{StaticResource HintText}" Margin="0,0,0,6"
+                                   Style="{StaticResource HintText}" Margin="0,0,0,4"
                                    Text="{DynamicResource NoMp3Selected}"
                                    TextTrimming="CharacterEllipsis"/>
-                        <DockPanel Margin="0,0,0,4">
+                        <DockPanel Margin="0,0,0,2">
                             <TextBlock DockPanel.Dock="Right" x:Name="Mp3VolumeLabel"
                                        Text="70%" Width="42" TextAlignment="Right"
                                        Foreground="{StaticResource AccentBrush}"
@@ -206,21 +218,21 @@
                         <Slider x:Name="Mp3VolumeSlider"
                                 Minimum="0" Maximum="100" Value="70"
                                 TickFrequency="5" IsSnapToTickEnabled="False"
-                                Margin="0,0,0,6"
+                                Margin="0,0,0,4"
                                 ValueChanged="Mp3VolumeSlider_ValueChanged"/>
                         <TextBlock x:Name="Mp3HintText" Style="{StaticResource HintText}"
-                                   Text="{DynamicResource Mp3Hint}" Margin="0,0,0,6"/>
+                                   Text="{DynamicResource Mp3Hint}" Margin="0,0,0,4"/>
 
-                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,8,0,10"/>
+                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,6,0,8"/>
 
                         <TextBlock x:Name="AutoCycleLabel" Text="{DynamicResource AutoCycle}" Style="{StaticResource SectionLabel}"/>
                         <Button x:Name="CycleButton"
-                                HorizontalAlignment="Left" Margin="0,0,0,8"
+                                HorizontalAlignment="Left" Margin="0,0,0,6"
                                 Click="CycleButton_Click">
                             <TextBlock x:Name="CycleButtonLabel" Text="{DynamicResource StartCycling}"
                                        Foreground="#041E3A" FontWeight="SemiBold"/>
                         </Button>
-                        <DockPanel Margin="0,0,0,4">
+                        <DockPanel Margin="0,0,0,2">
                             <TextBlock DockPanel.Dock="Right" x:Name="CycleIntervalLabel"
                                        Text="10 s" Width="38" TextAlignment="Right"
                                        Foreground="{StaticResource AccentBrush}"
@@ -234,7 +246,7 @@
                         <Slider x:Name="CycleIntervalSlider"
                                 Minimum="2" Maximum="15" Value="10"
                                 TickFrequency="1" IsSnapToTickEnabled="True"
-                                Margin="0,0,0,6"
+                                Margin="0,0,0,4"
                                 ValueChanged="CycleIntervalSlider_ValueChanged"/>
 
                         <TextBlock x:Name="CycleHintText" Style="{StaticResource HintText}"
