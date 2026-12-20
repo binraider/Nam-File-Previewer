@@ -16,6 +16,7 @@ public sealed class AsioMonitorEngine : IMonitorEngine
 
     private AsioDevice? _device;
     private NamProcessor? _processor;
+    private BackingTrackPlayer? _backing;
     private float _outputGain = 1f;
     private float[]? _loopScratch;
     private int _loopPosition;
@@ -58,6 +59,11 @@ public sealed class AsioMonitorEngine : IMonitorEngine
     public void SetOutputGain(float linearGain)
     {
         Volatile.Write(ref _outputGain, linearGain);
+    }
+
+    public void SetBackingTrack(BackingTrackPlayer? backing)
+    {
+        Interlocked.Exchange(ref _backing, backing);
     }
 
     [MemberNotNull(nameof(_device))]
@@ -150,6 +156,7 @@ public sealed class AsioMonitorEngine : IMonitorEngine
         var left = buffers.GetOutput(0);
         var processor = Volatile.Read(ref _processor);
         var loop = _loop;
+        var sampleRate = _device?.CurrentSampleRate ?? _sampleRate ?? 48000;
 
         ReadOnlySpan<float> inputSpan;
         if (loop is not null)
@@ -168,26 +175,38 @@ public sealed class AsioMonitorEngine : IMonitorEngine
         else
         {
             left.Clear();
-            return;
+            inputSpan = default;
         }
 
-        if (processor is null)
+        if (!inputSpan.IsEmpty)
         {
-            inputSpan.CopyTo(left);
-        }
-        else
-        {
-            processor.Process(inputSpan, left);
-            var gain = Volatile.Read(ref _outputGain);
-            if (gain != 1f)
+            if (processor is null)
             {
-                for (var i = 0; i < left.Length; i++)
-                    left[i] *= gain;
+                inputSpan.CopyTo(left);
+            }
+            else
+            {
+                processor.Process(inputSpan, left);
+                var gain = Volatile.Read(ref _outputGain);
+                if (gain != 1f)
+                {
+                    for (var i = 0; i < left.Length; i++)
+                        left[i] *= gain;
+                }
             }
         }
 
+        var backing = Volatile.Read(ref _backing);
         if (buffers.OutputChannelCount > 1)
-            left.CopyTo(buffers.GetOutput(1));
+        {
+            var right = buffers.GetOutput(1);
+            left.CopyTo(right);
+            backing?.MixAddStereo(left, right, sampleRate);
+        }
+        else
+        {
+            backing?.MixAddMono(left, sampleRate);
+        }
     }
 
     private void EnsureLoopScratch(int frames)

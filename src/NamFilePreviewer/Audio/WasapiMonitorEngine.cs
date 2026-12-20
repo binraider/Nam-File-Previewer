@@ -21,6 +21,7 @@ public sealed class WasapiMonitorEngine : IMonitorEngine
     private BufferedWaveProvider? _buffer;
     private WaveFormat? _floatMono;
     private NamProcessor? _processor;
+    private BackingTrackPlayer? _backing;
     private float _outputGain = 1f;
     private float[]? _scratchIn;
     private float[]? _scratchOut;
@@ -64,6 +65,11 @@ public sealed class WasapiMonitorEngine : IMonitorEngine
     public void SetOutputGain(float linearGain)
     {
         Volatile.Write(ref _outputGain, linearGain);
+    }
+
+    public void SetBackingTrack(BackingTrackPlayer? backing)
+    {
+        Interlocked.Exchange(ref _backing, backing);
     }
 
     public void Start()
@@ -171,6 +177,7 @@ public sealed class WasapiMonitorEngine : IMonitorEngine
                 }
             }
 
+            Volatile.Read(ref _backing)?.MixAddMono(output.AsSpan(0, block), _sampleRate);
             PushFloat(buffer, output);
         }
     }
@@ -211,6 +218,7 @@ public sealed class WasapiMonitorEngine : IMonitorEngine
             }
         }
 
+        Volatile.Read(ref _backing)?.MixAddMono(outSpan, _sampleRate);
         PushFloat(buffer, outSpan);
     }
 

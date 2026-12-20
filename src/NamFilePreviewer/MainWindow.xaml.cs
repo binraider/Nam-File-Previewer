@@ -4,9 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.Win32;
-using NAudio.CoreAudioApi;
 using NAudio.Nam;
-using NAudio.Wave;
 using NamFilePreviewer.Audio;
 using NamFilePreviewer.Localization;
 using NamFilePreviewer.Models;
@@ -32,6 +30,9 @@ public partial class MainWindow : Window
     /// <summary>Armed: list clicks one-shot the guitar sample through the loaded NAM.</summary>
     private bool _oneshotMode;
     private FloatClipPlayer? _oneshotPlayer;
+    private readonly BackingTrackPlayer _backingTrack = new();
+    private readonly AudioSettingsWindow _audioSettings = new();
+    private BackingOnlyOutput? _backingOnlyOutput;
     /// <summary>Coalesce audio-thread loop-pass events onto one UI advance.</summary>
     private int _loopPassPending;
     private bool _languageComboReady;
@@ -44,18 +45,27 @@ public partial class MainWindow : Window
         _cycleTimer.Tick += CycleTimer_Tick;
         _recordUiTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _recordUiTimer.Tick += (_, _) => UpdateRecordProgressUi();
+        _backingTrack.PlaybackEnded += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            StopBackingOnlyOutput();
+            UpdateMp3Ui();
+            StatusText.Text = Loc.Get("Mp3Ended");
+        });
+        _audioSettings.StatusReported += (_, message) =>
+            Dispatcher.Invoke(() => StatusText.Text = message);
         Loc.LanguageChanged += (_, _) => Dispatcher.Invoke(RefreshLocalizedChrome);
     }
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         PopulateLanguageCombo();
-        RefreshDevices();
-        UpdateBackendEnabledState();
+        var deviceHint = _audioSettings.RefreshDevices();
         UpdateCycleIntervalLabel();
         TryLoadPersistedSample();
+        ApplyMp3VolumeFromSlider();
+        UpdateMp3Ui();
         UpdateTransportUi();
-        StatusText.Text = Loc.Get("StartupHint");
+        StatusText.Text = deviceHint ?? Loc.Get("StartupHint");
         if (!string.IsNullOrWhiteSpace(App.StartupFolder) && Directory.Exists(App.StartupFolder))
             LoadFolder(App.StartupFolder);
     }
@@ -81,6 +91,9 @@ public partial class MainWindow : Window
         Loc.Apply(choice.Code);
     }
 
+    private void AudioPanelButton_Click(object sender, RoutedEventArgs e)
+        => _audioSettings.ShowOwned(this);
+
     private void RefreshLocalizedChrome()
     {
         Title = Loc.Get("AppTitle");
@@ -89,6 +102,8 @@ public partial class MainWindow : Window
         else
             CycleButtonLabel.Text = Loc.Get("StopCycling");
         UpdateSampleStatus();
+        UpdateMp3FileLabel();
+        UpdateMp3Ui();
         if (_loadedModel is null && _activePath is null)
             ActiveModelText.Text = Loc.Get("NoModelLoaded");
     }
@@ -118,96 +133,11 @@ public partial class MainWindow : Window
         StopOneshotPlayback();
         _oneshotMode = false;
         TeardownEngine();
-    }
-
-    private void RefreshDevices()
-    {
-        var asio = DeviceEnumeration.ListAsioDrivers();
-        AsioDriverCombo.ItemsSource = asio;
-        AsioDriverCombo.SelectedItem = DeviceEnumeration.PreferAudioBox(asio);
-
-        var captures = DeviceEnumeration.ListWasapiEndpoints(DataFlow.Capture);
-        WasapiCaptureCombo.ItemsSource = captures;
-        WasapiCaptureCombo.SelectedItem = DeviceEnumeration.PreferAudioBox(captures);
-
-        var renders = DeviceEnumeration.ListWasapiEndpoints(DataFlow.Render);
-        WasapiRenderCombo.ItemsSource = renders;
-        WasapiRenderCombo.SelectedItem = DeviceEnumeration.PreferAudioBox(renders);
-
-        if (asio.Count == 0)
-        {
-            AsioRadio.IsEnabled = false;
-            WasapiRadio.IsChecked = true;
-            StatusText.Text = Loc.Get("NoAsioDrivers");
-        }
-    }
-
-    private void AsioDriverCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        PopulateAsioChannels();
-    }
-
-    private void PopulateAsioChannels()
-    {
-        InputChannelCombo.Items.Clear();
-        OutputLeftCombo.Items.Clear();
-        OutputRightCombo.Items.Clear();
-
-        if (AsioDriverCombo.SelectedItem is not AsioDriverInfo info)
-            return;
-
-        try
-        {
-            using var device = AsioDevice.Open(info.Name);
-            var caps = device.Capabilities;
-            for (var i = 0; i < caps.NbInputChannels; i++)
-            {
-                var label = caps.InputChannelInfos is { Length: > 0 } && i < caps.InputChannelInfos.Length
-                    ? $"{i}: {caps.InputChannelInfos[i].name}"
-                    : i.ToString();
-                InputChannelCombo.Items.Add(new ChannelChoice(i, label));
-            }
-            for (var i = 0; i < caps.NbOutputChannels; i++)
-            {
-                var label = caps.OutputChannelInfos is { Length: > 0 } && i < caps.OutputChannelInfos.Length
-                    ? $"{i}: {caps.OutputChannelInfos[i].name}"
-                    : i.ToString();
-                var choice = new ChannelChoice(i, label);
-                OutputLeftCombo.Items.Add(choice);
-                OutputRightCombo.Items.Add(new ChannelChoice(i, label));
-            }
-
-            if (InputChannelCombo.Items.Count > 0)
-                InputChannelCombo.SelectedIndex = 0;
-            if (OutputLeftCombo.Items.Count > 0)
-                OutputLeftCombo.SelectedIndex = 0;
-            if (OutputRightCombo.Items.Count > 1)
-                OutputRightCombo.SelectedIndex = 1;
-            else if (OutputRightCombo.Items.Count > 0)
-                OutputRightCombo.SelectedIndex = 0;
-        }
-        catch (Exception ex)
-        {
-            StatusText.Text = Loc.Format("CouldNotQueryAsio", ex.Message);
-        }
-    }
-
-    private void Backend_Checked(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded)
-            return;
-        UpdateBackendEnabledState();
-    }
-
-    private void UpdateBackendEnabledState()
-    {
-        var asio = AsioRadio.IsChecked == true;
-        AsioDriverCombo.IsEnabled = asio;
-        InputChannelCombo.IsEnabled = asio;
-        OutputLeftCombo.IsEnabled = asio;
-        OutputRightCombo.IsEnabled = asio;
-        WasapiCaptureCombo.IsEnabled = !asio;
-        WasapiRenderCombo.IsEnabled = !asio;
+        _backingTrack.Stop();
+        StopBackingOnlyOutput();
+        _backingTrack.Dispose();
+        _audioSettings.AllowClose();
+        _audioSettings.Close();
     }
 
     private void BrowseFolder_Click(object sender, RoutedEventArgs e)
@@ -392,7 +322,10 @@ public partial class MainWindow : Window
         StopOneshotPlayback();
         _oneshotMode = false;
         TeardownEngine();
+        // Keep MP3 playing if it was running — reopen backing-only output.
+        EnsureBackingOutputIfNeeded();
         UpdateTransportUi();
+        UpdateMp3Ui();
         StatusText.Text = Loc.Get("Stopped");
     }
 
@@ -418,9 +351,12 @@ public partial class MainWindow : Window
             var rendered = RenderSampleThroughNam(_guitarSample, _processor, gain);
 
             StopOneshotPlayback();
-            _oneshotPlayer = new FloatClipPlayer(route);
+            StopBackingOnlyOutput();
+            _oneshotPlayer = new FloatClipPlayer(route, _backingTrack);
+            _oneshotPlayer.PlaybackStopped += OneshotPlayer_PlaybackStopped;
             _oneshotPlayer.Play(rendered, _guitarSample.SampleRate, 0, rendered.Length);
             UpdateTransportUi();
+            UpdateMp3Ui();
             var name = _activePath is null ? "?" : Path.GetFileName(_activePath);
             StatusText.Text = Loc.Format("PlayingSampleOnce", name);
         }
@@ -473,9 +409,228 @@ public partial class MainWindow : Window
 
     private void StopOneshotPlayback()
     {
-        _oneshotPlayer?.Stop();
-        _oneshotPlayer?.Dispose();
-        _oneshotPlayer = null;
+        if (_oneshotPlayer is not null)
+        {
+            _oneshotPlayer.PlaybackStopped -= OneshotPlayer_PlaybackStopped;
+            _oneshotPlayer.Stop();
+            _oneshotPlayer.Dispose();
+            _oneshotPlayer = null;
+        }
+    }
+
+    private void OneshotPlayer_PlaybackStopped(object? sender, EventArgs e)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            var player = _oneshotPlayer;
+            if (player is not null && ReferenceEquals(sender, player))
+            {
+                player.PlaybackStopped -= OneshotPlayer_PlaybackStopped;
+                player.Dispose();
+                _oneshotPlayer = null;
+            }
+
+            EnsureBackingOutputIfNeeded();
+            UpdateTransportUi();
+            UpdateMp3Ui();
+        });
+    }
+
+    private void SelectMp3Button_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = Loc.Get("SelectMp3Title"),
+            Filter = Loc.Get("Mp3Filter"),
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            var wasActive = _backingTrack.IsActive;
+            _backingTrack.Stop();
+            StopBackingOnlyOutput();
+            _backingTrack.Load(dialog.FileName);
+            ApplyMp3VolumeFromSlider();
+            UpdateMp3Ui();
+            StatusText.Text = _backingTrack.FileName ?? dialog.FileName;
+            if (wasActive)
+                PlayMp3Internal(fromStart: true);
+        }
+        catch (Exception ex)
+        {
+            UpdateMp3Ui();
+            StatusText.Text = ex.Message;
+            MessageBox.Show(this, ex.Message, Loc.Get("Mp3LoadFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void PlayMp3Button_Click(object sender, RoutedEventArgs e) => PlayMp3Internal(fromStart: true);
+
+    private void PlayMp3Internal(bool fromStart)
+    {
+        if (!_backingTrack.HasFile)
+        {
+            StatusText.Text = Loc.Get("NoMp3Selected");
+            return;
+        }
+
+        try
+        {
+            ApplyMp3VolumeFromSlider();
+            _backingTrack.Play(fromStart);
+            EnsureBackingOutputIfNeeded();
+            UpdateMp3Ui();
+            StatusText.Text = Loc.Format("Mp3Playing", _backingTrack.FileName ?? "");
+        }
+        catch (Exception ex)
+        {
+            _backingTrack.Stop();
+            StopBackingOnlyOutput();
+            UpdateMp3Ui();
+            StatusText.Text = ex.Message;
+            MessageBox.Show(this, ex.Message, Loc.Get("Mp3LoadFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void PauseMp3Button_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_backingTrack.HasFile)
+            return;
+
+        if (_backingTrack.IsPaused)
+        {
+            try
+            {
+                _backingTrack.Resume();
+                EnsureBackingOutputIfNeeded();
+                UpdateMp3Ui();
+                StatusText.Text = Loc.Format("Mp3Playing", _backingTrack.FileName ?? "");
+            }
+            catch (Exception ex)
+            {
+                _backingTrack.Stop();
+                StopBackingOnlyOutput();
+                UpdateMp3Ui();
+                StatusText.Text = ex.Message;
+                MessageBox.Show(this, ex.Message, Loc.Get("Mp3LoadFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            return;
+        }
+
+        if (!_backingTrack.IsPlaying)
+            return;
+
+        _backingTrack.Pause();
+        // Keep shared graphs; drop backing-only output while frozen.
+        if (!HasSharedAudioGraph)
+            StopBackingOnlyOutput();
+        UpdateMp3Ui();
+        StatusText.Text = Loc.Get("Mp3Paused");
+    }
+
+    private void StopMp3Button_Click(object sender, RoutedEventArgs e)
+    {
+        _backingTrack.Stop();
+        StopBackingOnlyOutput();
+        UpdateMp3Ui();
+        StatusText.Text = Loc.Get("Mp3Stopped");
+    }
+
+    private void Mp3VolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!IsLoaded)
+            return;
+        ApplyMp3VolumeFromSlider();
+        if (Mp3VolumeLabel is not null)
+            Mp3VolumeLabel.Text = $"{Mp3VolumeSlider.Value:0}%";
+    }
+
+    private void ApplyMp3VolumeFromSlider()
+    {
+        if (Mp3VolumeSlider is null)
+            return;
+        _backingTrack.Volume = (float)(Mp3VolumeSlider.Value / 100.0);
+        if (Mp3VolumeLabel is not null)
+            Mp3VolumeLabel.Text = $"{Mp3VolumeSlider.Value:0}%";
+    }
+
+    private void UpdateMp3FileLabel()
+    {
+        if (Mp3FileNameText is null)
+            return;
+        Mp3FileNameText.Text = _backingTrack.HasFile
+            ? (_backingTrack.FileName ?? "")
+            : Loc.Get("NoMp3Selected");
+    }
+
+    private void UpdateMp3Ui()
+    {
+        if (PlayMp3Button is null)
+            return;
+
+        UpdateMp3FileLabel();
+        var hasFile = _backingTrack.HasFile;
+        var playing = _backingTrack.IsPlaying;
+        var paused = _backingTrack.IsPaused;
+        var active = playing || paused;
+        // Play always restarts from the beginning when a file is loaded.
+        PlayMp3Button.IsEnabled = hasFile;
+        PauseMp3Button.IsEnabled = active;
+        if (PauseMp3ButtonLabel is not null)
+            PauseMp3ButtonLabel.Text = paused ? Loc.Get("ResumeMp3") : Loc.Get("PauseMp3");
+        StopMp3Button.IsEnabled = active;
+        // Volume always usable once UI exists (including while playing).
+        if (Mp3VolumeSlider is not null)
+            Mp3VolumeSlider.IsEnabled = true;
+    }
+
+    private bool HasSharedAudioGraph =>
+        _engine?.IsRunning == true || _oneshotPlayer?.IsPlaying == true;
+
+    private void EnsureBackingOutputIfNeeded()
+    {
+        if (!_backingTrack.IsPlaying)
+        {
+            StopBackingOnlyOutput();
+            return;
+        }
+
+        if (HasSharedAudioGraph)
+        {
+            StopBackingOnlyOutput();
+            return;
+        }
+
+        if (_backingOnlyOutput?.IsRunning == true)
+            return;
+
+        try
+        {
+            var route = BuildClipPlaybackRoute();
+            StopBackingOnlyOutput();
+            _backingOnlyOutput = new BackingOnlyOutput(route, _backingTrack);
+            var sr = _guitarSample?.SampleRate
+                     ?? _processor?.Submodel.SampleRate
+                     ?? 48000;
+            _backingOnlyOutput.Start(sr);
+        }
+        catch (Exception ex)
+        {
+            _backingTrack.Stop();
+            StopBackingOnlyOutput();
+            StatusText.Text = Loc.Format("CouldNotStartAudio", ex.Message);
+            MessageBox.Show(this, ex.Message, Loc.Get("AudioStartFailedTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void StopBackingOnlyOutput()
+    {
+        _backingOnlyOutput?.Stop();
+        _backingOnlyOutput?.Dispose();
+        _backingOnlyOutput = null;
     }
 
     private bool TryStartAudio(bool loop, bool showErrorDialog)
@@ -490,6 +645,7 @@ public partial class MainWindow : Window
             _oneshotMode = false;
             TeardownEngine();
             _loopMode = loop;
+            StopBackingOnlyOutput();
             _engine = CreateEngine(loop ? _guitarSample : null);
             _engine.StatusChanged += (_, _) =>
                 Dispatcher.Invoke(() =>
@@ -498,11 +654,13 @@ public partial class MainWindow : Window
                         StatusText.Text = _engine?.StatusText ?? "";
                 });
             _engine.LoopPassCompleted += Engine_LoopPassCompleted;
+            _engine.SetBackingTrack(_backingTrack);
             if (_processor is not null)
                 _engine.SetProcessor(_processor);
             ApplyLoudnessGain(_loadedModel);
             _engine.Start();
             UpdateTransportUi();
+            UpdateMp3Ui();
             SyncCycleAdvanceMode();
             StatusText.Text = _engine.StatusText;
             return true;
@@ -556,19 +714,7 @@ public partial class MainWindow : Window
             if (_processor?.Submodel.SampleRate is int rate and > 0)
                 sampleRate = rate;
 
-            if (AsioRadio.IsChecked == true)
-            {
-                if (AsioDriverCombo.SelectedItem is not AsioDriverInfo driver)
-                    throw new InvalidOperationException(Loc.Get("SelectAsioDriver"));
-                var input = (InputChannelCombo.SelectedItem as ChannelChoice)?.Index ?? 0;
-                _recorder.StartAsio(driver.Name, input, sampleRate, GuitarSample.MaxDurationSeconds);
-            }
-            else
-            {
-                if (WasapiCaptureCombo.SelectedItem is not WasapiEndpointInfo capture)
-                    throw new InvalidOperationException(Loc.Get("SelectWasapiCapture"));
-                _recorder.StartWasapi(capture.Id, sampleRate, GuitarSample.MaxDurationSeconds);
-            }
+            _audioSettings.StartRecorder(_recorder, sampleRate, GuitarSample.MaxDurationSeconds);
 
             _recordUiTimer.Start();
             UpdateTransportUi();
@@ -718,31 +864,7 @@ public partial class MainWindow : Window
                 "SampleTrimmedSaved", _guitarSample.DurationSeconds, GuitarSampleStore.LastSamplePath);
     }
 
-    private ClipPlaybackRoute BuildClipPlaybackRoute()
-    {
-        if (AsioRadio.IsChecked == true)
-        {
-            if (AsioDriverCombo.SelectedItem is not AsioDriverInfo driver)
-                throw new InvalidOperationException(Loc.Get("SelectAsioDriver"));
-            var outL = (OutputLeftCombo.SelectedItem as ChannelChoice)?.Index ?? 0;
-            var outR = (OutputRightCombo.SelectedItem as ChannelChoice)?.Index ?? Math.Min(1, outL);
-            return new ClipPlaybackRoute(
-                UseAsio: true,
-                AsioDriverName: driver.Name,
-                AsioOutputLeft: outL,
-                AsioOutputRight: outR,
-                WasapiRenderId: null);
-        }
-
-        if (WasapiRenderCombo.SelectedItem is not WasapiEndpointInfo render)
-            throw new InvalidOperationException(Loc.Get("SelectWasapiPlayback"));
-        return new ClipPlaybackRoute(
-            UseAsio: false,
-            AsioDriverName: null,
-            AsioOutputLeft: 0,
-            AsioOutputRight: 0,
-            WasapiRenderId: render.Id);
-    }
+    private ClipPlaybackRoute BuildClipPlaybackRoute() => _audioSettings.BuildClipPlaybackRoute();
 
     private void CycleButton_Click(object sender, RoutedEventArgs e)
     {
@@ -921,33 +1043,7 @@ public partial class MainWindow : Window
     }
 
     private IMonitorEngine CreateEngine(GuitarSample? loop)
-    {
-        if (AsioRadio.IsChecked == true)
-        {
-            if (AsioDriverCombo.SelectedItem is not AsioDriverInfo driver)
-                throw new InvalidOperationException(Loc.Get("SelectAsioDriver"));
-            var input = (InputChannelCombo.SelectedItem as ChannelChoice)?.Index ?? 0;
-            var outL = (OutputLeftCombo.SelectedItem as ChannelChoice)?.Index ?? 0;
-            var outR = (OutputRightCombo.SelectedItem as ChannelChoice)?.Index ?? Math.Min(1, outL);
-
-            int? sampleRate = loop?.SampleRate ?? 48000;
-            if (loop is null && _processor?.Submodel.SampleRate is int rate and > 0)
-                sampleRate = rate;
-
-            return new AsioMonitorEngine(driver.Name, input, outL, outR, sampleRate, loopSource: loop);
-        }
-
-        if (WasapiCaptureCombo.SelectedItem is not WasapiEndpointInfo capture)
-            throw new InvalidOperationException(Loc.Get("SelectWasapiCapture"));
-        if (WasapiRenderCombo.SelectedItem is not WasapiEndpointInfo render)
-            throw new InvalidOperationException(Loc.Get("SelectWasapiPlayback"));
-
-        var sr = loop?.SampleRate ?? 48000;
-        if (loop is null && _processor?.Submodel.SampleRate is int wasapiRate and > 0)
-            sr = wasapiRate;
-
-        return new WasapiMonitorEngine(capture.Id, render.Id, sr, loop);
-    }
+        => _audioSettings.CreateMonitorEngine(loop, _processor?.Submodel.SampleRate);
 
     private void TeardownEngine()
     {
@@ -957,13 +1053,10 @@ public partial class MainWindow : Window
             return;
         }
         _engine.LoopPassCompleted -= Engine_LoopPassCompleted;
+        _engine.SetBackingTrack(null);
         _engine.Dispose();
         _engine = null;
         _loopMode = false;
     }
 
-    private sealed record ChannelChoice(int Index, string Label)
-    {
-        public override string ToString() => Label;
-    }
 }

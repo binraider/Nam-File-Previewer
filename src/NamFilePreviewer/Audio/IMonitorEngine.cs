@@ -20,4 +20,6 @@ public interface IMonitorEngine : IDisposable
     void SetOutputGain(float linearGain);
     /// <summary>Seek loop playback to the start of the sample. No-op in live mode.</summary>
     void ResetLoopPosition();
+    /// <summary>Optional MP3/backing mix source summed into the output bus.</summary>
+    void SetBackingTrack(BackingTrackPlayer? backing);
 }

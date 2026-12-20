@@ -2,8 +2,8 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource AppTitle}"
-        Height="1140" Width="1280"
-        MinHeight="1040" MinWidth="1040"
+        Height="1220" Width="1280"
+        MinHeight="1100" MinWidth="1040"
         Background="{StaticResource BgBrush}"
         Foreground="{StaticResource InkBrush}"
         FontFamily="{StaticResource UiFont}"
@@ -104,54 +104,29 @@
                               Padding="0,0,3,0">
                     <StackPanel>
                         <TextBlock x:Name="LanguageSectionLabel" Text="{DynamicResource Language}" Style="{StaticResource SectionLabel}"/>
-                        <ComboBox x:Name="LanguageCombo"
-                                  Margin="0,0,0,10"
-                                  DisplayMemberPath="Display"
-                                  SelectionChanged="LanguageCombo_SelectionChanged"/>
-
-                        <TextBlock x:Name="AudioSectionLabel" Text="{DynamicResource Audio}" Style="{StaticResource SectionLabel}"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <RadioButton x:Name="AsioRadio" Content="ASIO" IsChecked="True"
-                                         Checked="Backend_Checked"/>
-                            <RadioButton x:Name="WasapiRadio" Content="WASAPI"
-                                         Checked="Backend_Checked"/>
-                        </StackPanel>
-
-                        <TextBlock x:Name="AsioDriverLabel" Text="{DynamicResource AsioDriver}" Style="{StaticResource SectionLabel}"/>
-                        <ComboBox x:Name="AsioDriverCombo" DisplayMemberPath="Name"
-                                  SelectionChanged="AsioDriverCombo_SelectionChanged"/>
-
-                        <Grid Margin="0,0,0,8">
+                        <Grid Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="10"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0">
-                                <TextBlock x:Name="InputChLabel" Text="{DynamicResource InputCh}" Foreground="{StaticResource MutedBrush}"
-                                           FontSize="12" Margin="0,0,0,3"/>
-                                <ComboBox x:Name="InputChannelCombo" Margin="0"/>
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock x:Name="OutputLRLabel" Text="{DynamicResource OutputLR}" Foreground="{StaticResource MutedBrush}"
-                                           FontSize="12" Margin="0,0,0,3"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="7"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <ComboBox x:Name="OutputLeftCombo" Grid.Column="0" Margin="0"/>
-                                    <ComboBox x:Name="OutputRightCombo" Grid.Column="2" Margin="0"/>
-                                </Grid>
-                            </StackPanel>
+                            <ComboBox x:Name="LanguageCombo"
+                                      Grid.Column="0"
+                                      DisplayMemberPath="Display"
+                                      VerticalAlignment="Center"
+                                      SelectionChanged="LanguageCombo_SelectionChanged"/>
+                            <Button x:Name="AudioPanelButton"
+                                    Grid.Column="2"
+                                    Style="{StaticResource GhostButton}"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Click="AudioPanelButton_Click">
+                                <TextBlock x:Name="AudioPanelButtonLabel"
+                                           Text="{DynamicResource AudioPanelButton}"
+                                           Foreground="{StaticResource InkBrush}"
+                                           FontWeight="SemiBold"/>
+                            </Button>
                         </Grid>
-
-                        <TextBlock x:Name="WasapiCaptureLabel" Text="{DynamicResource WasapiCapture}" Style="{StaticResource SectionLabel}"/>
-                        <ComboBox x:Name="WasapiCaptureCombo" DisplayMemberPath="FriendlyName"/>
-
-                        <TextBlock x:Name="WasapiPlaybackLabel" Text="{DynamicResource WasapiPlayback}" Style="{StaticResource SectionLabel}"/>
-                        <ComboBox x:Name="WasapiRenderCombo" DisplayMemberPath="FriendlyName"/>
 
                         <TextBlock x:Name="ModelQualityLabel" Text="{DynamicResource ModelQuality}" Style="{StaticResource SectionLabel}"/>
                         <ComboBox x:Name="QualityCombo" SelectionChanged="QualityCombo_SelectionChanged">
@@ -191,6 +166,50 @@
                                   Margin="0,0,0,3"/>
                         <TextBlock x:Name="SampleStatusText"
                                    Style="{StaticResource HintText}" Margin="0,0,0,6"/>
+
+                        <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,8,0,10"/>
+
+                        <TextBlock x:Name="BackingTrackLabel" Text="{DynamicResource BackingTrack}" Style="{StaticResource SectionLabel}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <Button x:Name="SelectMp3Button" Click="SelectMp3Button_Click">
+                                <TextBlock x:Name="SelectMp3ButtonLabel" Text="{DynamicResource SelectMp3}" Foreground="#041E3A" FontWeight="SemiBold"/>
+                            </Button>
+                            <Button x:Name="PlayMp3Button" Click="PlayMp3Button_Click" IsEnabled="False">
+                                <TextBlock x:Name="PlayMp3ButtonLabel" Text="{DynamicResource PlayMp3}" Foreground="#041E3A" FontWeight="SemiBold"/>
+                            </Button>
+                            <Button x:Name="PauseMp3Button"
+                                    Style="{StaticResource GhostButton}"
+                                    Click="PauseMp3Button_Click" IsEnabled="False">
+                                <TextBlock x:Name="PauseMp3ButtonLabel" Text="{DynamicResource PauseMp3}" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                            </Button>
+                            <Button x:Name="StopMp3Button"
+                                    Style="{StaticResource GhostButton}"
+                                    Click="StopMp3Button_Click" IsEnabled="False">
+                                <TextBlock x:Name="StopMp3ButtonLabel" Text="{DynamicResource Stop}" Foreground="{StaticResource InkBrush}" FontWeight="SemiBold"/>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock x:Name="Mp3FileNameText"
+                                   Style="{StaticResource HintText}" Margin="0,0,0,6"
+                                   Text="{DynamicResource NoMp3Selected}"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock DockPanel.Dock="Right" x:Name="Mp3VolumeLabel"
+                                       Text="70%" Width="42" TextAlignment="Right"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       FontFamily="{StaticResource UiFontSemi}"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock x:Name="Mp3VolumeCaption" Text="{DynamicResource Mp3Volume}"
+                                       Foreground="{StaticResource MutedBrush}"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <Slider x:Name="Mp3VolumeSlider"
+                                Minimum="0" Maximum="100" Value="70"
+                                TickFrequency="5" IsSnapToTickEnabled="False"
+                                Margin="0,0,0,6"
+                                ValueChanged="Mp3VolumeSlider_ValueChanged"/>
+                        <TextBlock x:Name="Mp3HintText" Style="{StaticResource HintText}"
+                                   Text="{DynamicResource Mp3Hint}" Margin="0,0,0,6"/>
 
                         <Border Height="2" Background="{StaticResource BorderBrush}" Margin="0,8,0,10"/>
 

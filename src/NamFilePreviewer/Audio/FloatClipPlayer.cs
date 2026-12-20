@@ -18,15 +18,17 @@ public sealed record ClipPlaybackRoute(
 public sealed class FloatClipPlayer : IDisposable
 {
     private readonly ClipPlaybackRoute _route;
+    private readonly BackingTrackPlayer? _backing;
     private readonly object _gate = new();
     private WasapiOut? _wasapi;
     private AsioDevice? _asio;
     private RangeSampleProvider? _provider;
     private bool _looping;
 
-    public FloatClipPlayer(ClipPlaybackRoute route)
+    public FloatClipPlayer(ClipPlaybackRoute route, BackingTrackPlayer? backing = null)
     {
         _route = route ?? throw new ArgumentNullException(nameof(route));
+        _backing = backing;
     }
 
     public bool IsPlaying
@@ -46,6 +48,9 @@ public sealed class FloatClipPlayer : IDisposable
                 return _looping && (_wasapi is not null || _asio is not null);
         }
     }
+
+    /// <summary>Raised when device playback ends (natural EOS or stop). May be off the UI thread.</summary>
+    public event EventHandler? PlaybackStopped;
 
     public void Play(float[] samples, int sampleRate, int startIndex, int endIndexExclusive, bool loop = false)
     {
@@ -108,12 +113,18 @@ public sealed class FloatClipPlayer : IDisposable
             if (left == right)
             {
                 outputs = [left];
-                wave = new SampleToWaveProvider(mono);
+                ISampleProvider src = _backing is null
+                    ? mono
+                    : new MonoPlusBackingProvider(mono, _backing);
+                wave = new SampleToWaveProvider(src);
             }
             else
             {
                 outputs = [left, right];
-                wave = new SampleToWaveProvider(new MonoToStereoSampleProvider(mono));
+                ISampleProvider stereo = _backing is null
+                    ? new MonoToStereoSampleProvider(mono)
+                    : new MonoPlusBackingStereoProvider(mono, _backing);
+                wave = new SampleToWaveProvider(stereo);
             }
 
             device.InitPlayback(new AsioPlaybackOptions
@@ -141,7 +152,10 @@ public sealed class FloatClipPlayer : IDisposable
             throw new InvalidOperationException("Select a WASAPI playback device in the main window.");
 
         // Stereo so shared-mode devices that expect 2ch still get the DI on both sides.
-        var wave = new SampleToWaveProvider(new MonoToStereoSampleProvider(mono));
+        ISampleProvider stereo = _backing is null
+            ? new MonoToStereoSampleProvider(mono)
+            : new MonoPlusBackingStereoProvider(mono, _backing);
+        var wave = new SampleToWaveProvider(stereo);
 
         using var enumerator = new MMDeviceEnumerator();
         var render = enumerator.GetDevice(_route.WasapiRenderId);
@@ -172,6 +186,7 @@ public sealed class FloatClipPlayer : IDisposable
 
         try { device.Stopped -= OnAsioStopped; } catch { /* ignore */ }
         try { device.Dispose(); } catch { /* ignore */ }
+        PlaybackStopped?.Invoke(this, EventArgs.Empty);
     }
 
     private void ClearWasapi(WasapiOut output)
@@ -186,6 +201,7 @@ public sealed class FloatClipPlayer : IDisposable
         }
 
         try { output.Dispose(); } catch { /* ignore */ }
+        PlaybackStopped?.Invoke(this, EventArgs.Empty);
     }
 
     public void Stop()
@@ -334,6 +350,91 @@ public sealed class FloatClipPlayer : IDisposable
                 var s = _monoScratch[i];
                 buffer[i * 2] = s;
                 buffer[i * 2 + 1] = s;
+            }
+
+            return read * 2;
+        }
+    }
+
+    /// <summary>Mono clip + mono-downmix backing.</summary>
+    private sealed class MonoPlusBackingProvider : ISampleProvider
+    {
+        private readonly ISampleProvider _source;
+        private readonly BackingTrackPlayer _backing;
+
+        public MonoPlusBackingProvider(ISampleProvider source, BackingTrackPlayer backing)
+        {
+            if (source.WaveFormat.Channels != 1)
+                throw new ArgumentException("Source must be mono.", nameof(source));
+            _source = source;
+            _backing = backing;
+            WaveFormat = source.WaveFormat;
+        }
+
+        public WaveFormat WaveFormat { get; }
+
+        public int Read(Span<float> buffer)
+        {
+            var read = _source.Read(buffer);
+            if (read <= 0)
+                return 0;
+            _backing.MixAddMono(buffer[..read], WaveFormat.SampleRate);
+            return read;
+        }
+    }
+
+    /// <summary>Mono clip duplicated to stereo, plus stereo backing.</summary>
+    private sealed class MonoPlusBackingStereoProvider : ISampleProvider
+    {
+        private readonly ISampleProvider _source;
+        private readonly BackingTrackPlayer _backing;
+        private float[] _monoScratch = new float[1024];
+        private float[] _left = new float[1024];
+        private float[] _right = new float[1024];
+
+        public MonoPlusBackingStereoProvider(ISampleProvider source, BackingTrackPlayer backing)
+        {
+            if (source.WaveFormat.Channels != 1)
+                throw new ArgumentException("Source must be mono.", nameof(source));
+            _source = source;
+            _backing = backing;
+            WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(source.WaveFormat.SampleRate, 2);
+        }
+
+        public WaveFormat WaveFormat { get; }
+
+        public int Read(Span<float> buffer)
+        {
+            var framesWanted = buffer.Length / 2;
+            if (framesWanted <= 0)
+                return 0;
+
+            if (_monoScratch.Length < framesWanted)
+            {
+                _monoScratch = new float[framesWanted];
+                _left = new float[framesWanted];
+                _right = new float[framesWanted];
+            }
+
+            var read = _source.Read(_monoScratch.AsSpan(0, framesWanted));
+            if (read <= 0)
+                return 0;
+
+            var left = _left.AsSpan(0, read);
+            var right = _right.AsSpan(0, read);
+            for (var i = 0; i < read; i++)
+            {
+                var s = _monoScratch[i];
+                left[i] = s;
+                right[i] = s;
+            }
+
+            _backing.MixAddStereo(left, right, WaveFormat.SampleRate);
+
+            for (var i = 0; i < read; i++)
+            {
+                buffer[i * 2] = left[i];
+                buffer[i * 2 + 1] = right[i];
             }
 
             return read * 2;
