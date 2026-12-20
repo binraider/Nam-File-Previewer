@@ -32,83 +32,64 @@ dotnet run --project src\NamFilePreviewer\NamFilePreviewer.csproj -c Release
 
 Or open `NamFilePreviewer.sln` in Visual Studio / Cursor C# Dev Kit and F5.
 
-## Sharing (no SDK on the other PC)
+## Install on another PC (MSI — preferred)
 
-Self-contained **win-x64** folder publish — recipients do **not** need the .NET SDK or runtime installed. Prefer a **folder** publish over single-file for this WPF + audio app (more reliable with native WPF bits).
+Share the **MSI**. Recipients do **not** need the .NET SDK or runtime. Double-click the installer (WiX welcome / MIT license → progress → finish).
+
+| | |
+| --- | --- |
+| **Install** | Run `NamFilePreviewer-<version>-win-x64.msi` (or `msiexec /i <msi>`). Lands in `Program Files\NAM File Previewer\` with a **Start Menu** shortcut. |
+| **Uninstall** | Settings → Apps → **NAM File Previewer**, or `msiexec /x <msi>`. |
+| **Upgrade** | Install a newer MSI (bump `-Version` when building). Same `UpgradeCode` removes the prior version automatically. |
+
+### Build the MSI
+
+One-time tooling: [.NET SDK](https://dotnet.microsoft.com/download) + WiX tool:
+
+```powershell
+dotnet tool install --global wix --version 5.0.2
+```
+
+Publish self-contained win-x64 **and** build the installer:
 
 ```powershell
 cd "E:\Development\NamFile-Previewer\Nam-File-Previewer"
+.\build-msi.ps1 -Version 1.0.1
+```
 
+Reuse an existing `publish\win-x64` folder (skip republish):
+
+```powershell
+.\build-msi.ps1 -Version 1.0.1 -SkipPublish
+```
+
+**Output:** `E:\Development\NamFile-Previewer\Nam-File-Previewer\publish\msi\NamFilePreviewer-<version>-win-x64.msi` (~48 MB)
+
+Installer sources: `installer\` (`NamFilePreviewer.Installer.wixproj`, `Package.wxs`, `License.rtf` — MIT, Copyright Marshall Penn). Script: `build-msi.ps1`.
+
+### What they still need on the machine
+
+| Need | Notes |
+| --- | --- |
+| **.NET SDK / runtime** | **Not required** (bundled in the MSI / publish output). |
+| **ASIO interface drivers** | Required only for ASIO mode (e.g. PreSonus AudioBox ASIO). Install the vendor’s Windows driver. Without ASIO, **WASAPI** still works with built-in Windows audio. |
+| **VC++ redistributable** | Usually **not** an extra step. If a stripped machine fails odd ASIO loads, install [VC++ 2015–2022 x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). |
+
+### Optional: folder publish / zip (dev / portable)
+
+For local testing without installing, or a portable folder share:
+
+```powershell
 dotnet publish src\NamFilePreviewer\NamFilePreviewer.csproj `
-  -c Release `
-  -r win-x64 `
-  --self-contained true `
-  -p:PublishSingleFile=false `
-  -p:PublishReadyToRun=true `
+  -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=false -p:PublishReadyToRun=true `
   -o publish\win-x64
 
 # Optional zip of that folder:
 Compress-Archive -Path publish\win-x64\* -DestinationPath publish\NamFilePreviewer-win-x64.zip -Force
 ```
 
-**Output lands at:**
-
-| Artifact | Path |
-| --- | --- |
-| Run folder | `E:\Development\NamFile-Previewer\Nam-File-Previewer\publish\win-x64\` |
-| Exe | `…\publish\win-x64\NamFilePreviewer.exe` |
-| Zip (if created) | `…\publish\NamFilePreviewer-win-x64.zip` |
-| MSI installer | `…\publish\msi\NamFilePreviewer-<version>-win-x64.msi` |
-
-Recipients: unzip → run `NamFilePreviewer.exe` on **64-bit Windows 10/11**, or install via the MSI (Start Menu shortcut + Add/Remove Programs).
-
-### MSI installer (WiX)
-
-Requires [.NET SDK](https://dotnet.microsoft.com/download) and the **WiX** .NET tool once:
-
-```powershell
-dotnet tool install --global wix --version 5.0.2
-```
-
-Build publish + MSI in one step:
-
-```powershell
-cd "E:\Development\NamFile-Previewer\Nam-File-Previewer"
-.\build-msi.ps1 -Version 1.0.0
-```
-
-Reuse an existing `publish\win-x64` folder (skip publish):
-
-```powershell
-.\build-msi.ps1 -Version 1.0.0 -SkipPublish
-```
-
-| What | Detail |
-| --- | --- |
-| Output | `publish\msi\NamFilePreviewer-<version>-win-x64.msi` only (~48 MB) |
-| UI | WiX **WixUI_Minimal** — welcome/license → progress → finish |
-| Install location | `Program Files\NAM File Previewer\` |
-| Start Menu | **NAM File Previewer** |
-| Uninstall | Settings → Apps → **NAM File Previewer**, or `msiexec /x <msi>` |
-| Upgrade | Keep the same `UpgradeCode` in `installer\Package.wxs`; bump `-Version` (e.g. `1.0.1`) and rebuild — the new MSI removes the prior install |
-
-Installer sources live under `installer\` (`NamFilePreviewer.Installer.wixproj`, `Package.wxs`, `License.rtf`).
-
-### What they still need on the machine
-
-| Need | Notes |
-| --- | --- |
-| **.NET SDK / runtime** | **Not required** (bundled in the folder, ~140 MB). |
-| **ASIO interface drivers** | Required only for ASIO mode (e.g. PreSonus AudioBox ASIO). Install the vendor’s Windows driver. Without ASIO, **WASAPI** still works with built-in Windows audio. |
-| **VC++ redistributable** | Usually **not** an extra step for this app: self-contained .NET includes its native bits; ASIO comes from the **soundcard driver’s** installer (which typically brings any VC++ bits that driver needs). If a machine is stripped bare and ASIO fails to load oddly, install [VC++ 2015–2022 x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) — uncommon for normal Windows PCs. |
-
-Optional single-file (larger first-run extract; folder preferred):
-
-```powershell
-dotnet publish src\NamFilePreviewer\NamFilePreviewer.csproj -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
-  -o publish\win-x64-single
-```
+Run `publish\win-x64\NamFilePreviewer.exe` on **64-bit Windows 10/11**. Prefer the **MSI** for normal distribution (Start Menu + Add/Remove Programs + upgrades).
 
 ## Using it
 
@@ -145,6 +126,9 @@ dotnet publish src\NamFilePreviewer\NamFilePreviewer.csproj -c Release -r win-x6
 nam-file-previewer/
   NamFilePreviewer.sln
   README.md
+  LICENSE                    # MIT — Marshall Penn
+  build-msi.ps1              # publish + WiX MSI
+  installer/                 # WiX package + License.rtf
   src/NamFilePreviewer/
     MainWindow.xaml(.cs)     # folder list + device UI
     Audio/
@@ -193,9 +177,9 @@ There is no shared merge-base between them. Checking out `master` makes the proj
 **Not in MVP**
 
 - Cabinet IR chain, EQ, gate
-- Installer / signing
+- Code signing for the MSI
 - Exclusive-mode WASAPI polish / WasapiRecorder migration
 
 ## License notes
 
-App code: use freely for Marshall’s project. NAudio.* packages are MIT. NAM Core ports inside NAudio.Nam are MIT (Steven Atkinson). ASIO is a trademark of Steinberg — this app only consumes installed drivers.
+App: **MIT** — see `LICENSE` (Copyright (c) Marshall Penn). Same text is shown in the MSI license dialog (`installer\License.rtf`). NAudio.* packages are MIT. NAM Core ports inside NAudio.Nam are MIT (Steven Atkinson). ASIO is a trademark of Steinberg — this app only consumes installed drivers.
